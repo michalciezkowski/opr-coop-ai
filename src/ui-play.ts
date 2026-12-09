@@ -258,7 +258,19 @@ function renderPlayBanner(state: GameState): string {
     const endgameBadge = guidance.isEndgame
       ? `<span class="badge badge-destroyed">${escapeHtml(text.endgameBadge)}</span>`
       : '';
-    const weapons = activeUnit.profiles.map((p) => p.weapons).filter(Boolean).join(' | ');
+    const usedKeys = activeUnit.usedLimitedWeapons ?? [];
+    const weaponsHtml = activeUnit.profiles
+      .map((p, profileIndex) =>
+        p.weapons
+          ? renderWeaponsWithTips(p.weapons, state.lang, {
+              unitId: activeUnit.id,
+              profileIndex,
+              usedKeys,
+            })
+          : '',
+      )
+      .filter(Boolean)
+      .join(' | ');
 
     const challengeHtml = guidance.challengeBonus
       ? `<div class="challenge-callout">⚡ ${escapeHtml(guidance.challengeBonus)}</div>`
@@ -307,7 +319,7 @@ function renderPlayBanner(state: GameState): string {
           <div class="active-banner-main">
             <span class="active-banner-label">${escapeHtml(text.activeAiUnitHeader(zoneLabel))}</span>
             <span class="active-banner-title">${escapeHtml(activeUnit.name)} ${escapeHtml(formatProfileSummary(activeUnit))}</span>
-            ${weapons ? `<span class="active-banner-weapons">${renderWeaponsWithTips(weapons, state.lang)}</span>` : ''}
+            ${weaponsHtml ? `<span class="active-banner-weapons">${weaponsHtml}</span>` : ''}
           </div>
           <div class="actions-group">
             <span class="badge badge-role">${escapeHtml(text.roleBadgePrefix)} ${escapeHtml(guidance.roleLabel)}</span>
@@ -379,7 +391,7 @@ function renderPlayUnitCard(unit: Unit, state: GameState): string {
 
       ${renderKeyTags(unit, state.lang)}
       ${renderTransportStatusBar(unit, state, !isDestroyed)}
-      ${renderProfileBlocks(unit, state.lang, true)}
+      ${renderProfileBlocks(unit, state.lang, true, true)}
 
       <div class="unit-controls">
         <div class="unit-controls-left">

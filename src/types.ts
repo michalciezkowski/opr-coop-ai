@@ -76,6 +76,7 @@ export interface Unit {
   zone: ZoneId;
   activity: ActivityState;
   morale: MoraleState;
+  usedLimitedWeapons: string[];
 }
 
 export interface ParsedRoster {

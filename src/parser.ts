@@ -53,6 +53,7 @@ export function createManualUnit(
     zone: 'center',
     activity: 'ready',
     morale: 'normal',
+    usedLimitedWeapons: [],
   };
 }
 
@@ -211,6 +212,7 @@ export function parseArmyForgeRoster(rawText: string, lang: Language = 'pl'): Pa
         zone: 'center',
         activity: 'ready',
         morale: 'normal',
+        usedLimitedWeapons: [],
       });
       continue;
     }
@@ -233,6 +235,7 @@ export function parseArmyForgeRoster(rawText: string, lang: Language = 'pl'): Pa
         zone: 'center',
         activity: 'ready',
         morale: 'normal',
+        usedLimitedWeapons: [],
       });
     }
   }

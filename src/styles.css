@@ -1186,6 +1186,49 @@ select:focus {
   background: rgba(249, 115, 22, 0.3);
 }
 
+.limited-weapon-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 6px;
+  margin: 1px 0;
+  border-radius: 5px;
+  border: 1px dashed rgba(245, 158, 11, 0.55);
+  background: rgba(245, 158, 11, 0.08);
+  cursor: pointer;
+  vertical-align: baseline;
+}
+
+.limited-weapon-toggle input[type='checkbox'] {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  accent-color: #f59e0b;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.limited-weapon-toggle.is-used {
+  border-color: rgba(148, 163, 184, 0.35);
+  background: rgba(15, 23, 42, 0.45);
+  opacity: 0.65;
+}
+
+.limited-weapon-toggle.is-used .limited-weapon-text {
+  text-decoration: line-through;
+}
+
+.limited-used-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(148, 163, 184, 0.2);
+  color: #cbd5e1;
+}
+
 @media (max-width: 960px) {
   .zones-grid,
   .missions-grid,

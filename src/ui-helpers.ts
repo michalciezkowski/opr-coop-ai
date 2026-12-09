@@ -102,22 +102,51 @@ export function renderRulesListWithTips(rulesText: string, lang: Language): stri
     .join(', ');
 }
 
-export function renderWeaponsWithTips(weaponsText: string, lang: Language): string {
+export interface LimitedWeaponRenderContext {
+  unitId: string;
+  profileIndex: number;
+  usedKeys: string[];
+}
+
+export function isLimitedWeapon(weaponText: string): boolean {
+  return /\bLimited\b/i.test(weaponText);
+}
+
+export function renderWeaponsWithTips(
+  weaponsText: string,
+  lang: Language,
+  limitedCtx?: LimitedWeaponRenderContext,
+): string {
+  const text = UI_TEXT[lang];
   const weapons = splitTopLevelCommaList(weaponsText);
   return weapons
-    .map((weapon) => {
+    .map((weapon, weaponIdx) => {
       const openIdx = weapon.indexOf('(');
       const closeIdx = weapon.lastIndexOf(')');
+      let renderedWeapon: string;
       if (openIdx === -1 || closeIdx <= openIdx) {
-        return escapeHtml(weapon);
+        renderedWeapon = escapeHtml(weapon);
+      } else {
+        const prefix = weapon.slice(0, openIdx + 1);
+        const inner = weapon.slice(openIdx + 1, closeIdx);
+        const suffix = weapon.slice(closeIdx);
+        const renderedInner = splitTopLevelCommaList(inner)
+          .map((part) => renderRuleToken(part, lang))
+          .join(', ');
+        renderedWeapon = `${escapeHtml(prefix)}${renderedInner}${escapeHtml(suffix)}`;
       }
-      const prefix = weapon.slice(0, openIdx + 1);
-      const inner = weapon.slice(openIdx + 1, closeIdx);
-      const suffix = weapon.slice(closeIdx);
-      const renderedInner = splitTopLevelCommaList(inner)
-        .map((part) => renderRuleToken(part, lang))
-        .join(', ');
-      return `${escapeHtml(prefix)}${renderedInner}${escapeHtml(suffix)}`;
+
+      if (!limitedCtx || !isLimitedWeapon(weapon)) {
+        return renderedWeapon;
+      }
+
+      const key = `${limitedCtx.profileIndex}:${weaponIdx}`;
+      const isUsed = limitedCtx.usedKeys.includes(key);
+      const usedBadge = isUsed
+        ? `<span class="limited-used-badge">${escapeHtml(text.limitedUsedLabel)}</span>`
+        : '';
+
+      return `<label class="limited-weapon-toggle ${isUsed ? 'is-used' : ''}" title="${escapeHtml(text.limitedCheckboxTitle)}"><input type="checkbox" data-toggle-limited-unit="${escapeHtml(limitedCtx.unitId)}" data-limited-key="${escapeHtml(key)}" ${isUsed ? 'checked' : ''} /><span class="limited-weapon-text">${renderedWeapon}</span>${usedBadge}</label>`;
     })
     .join(', ');
 }
@@ -148,11 +177,13 @@ export function renderProfileBlocks(
   unit: Unit,
   lang: Language,
   showRulesExpander: boolean,
+  interactiveLimited = false,
 ): string {
   const text = UI_TEXT[lang];
   const isJoined = unit.profiles.length > 1;
+  const usedKeys = unit.usedLimitedWeapons ?? [];
   const blocks = unit.profiles
-    .map((profile) => {
+    .map((profile, profileIndex) => {
       const statsParts: string[] = [];
       if (isJoined) {
         statsParts.push(profile.name);
@@ -162,8 +193,11 @@ export function renderProfileBlocks(
         statsParts.push(`${profile.quality} ${profile.defense}`.trim());
       }
       const statsLine = `<div class="profile-stats">${escapeHtml(statsParts.join(' '))}</div>`;
+      const limitedCtx = interactiveLimited
+        ? { unitId: unit.id, profileIndex, usedKeys }
+        : undefined;
       const weaponsLine = profile.weapons
-        ? `<div class="profile-weapons">${renderWeaponsWithTips(profile.weapons, lang)}</div>`
+        ? `<div class="profile-weapons">${renderWeaponsWithTips(profile.weapons, lang, limitedCtx)}</div>`
         : '';
       return `<div class="profile-block">${statsLine}${weaponsLine}</div>`;
     })

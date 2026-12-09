@@ -114,6 +114,7 @@ export function deployRandomly(units: Unit[], rng: Rng = Math.random): Unit[] {
       inAmbushReserve: unit.hasAmbush,
       activity: 'ready',
       morale: 'normal',
+      usedLimitedWeapons: [],
     };
   });
 }
@@ -206,6 +207,24 @@ export function setUnitMorale(units: Unit[], unitId: string, morale: MoraleState
 
 export function setUnitRole(units: Unit[], unitId: string, role: TacticalRole): Unit[] {
   return units.map((unit) => (unit.id === unitId ? { ...unit, role } : unit));
+}
+
+export function toggleLimitedWeapon(
+  units: Unit[],
+  unitId: string,
+  weaponKey: string,
+): Unit[] {
+  return units.map((unit) => {
+    if (unit.id !== unitId) {
+      return unit;
+    }
+    const current = unit.usedLimitedWeapons ?? [];
+    const exists = current.includes(weaponKey);
+    const next = exists
+      ? current.filter((key) => key !== weaponKey)
+      : [...current, weaponKey];
+    return { ...unit, usedLimitedWeapons: next };
+  });
 }
 
 export interface EligiblePool {

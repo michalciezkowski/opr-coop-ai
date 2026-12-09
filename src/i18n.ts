@@ -179,6 +179,8 @@ export interface UiDictionary {
   objectiveOwners: Record<'neutral' | 'ai' | 'player', string>;
   rollCasterSpellBtn: (level: number) => string;
   casterRollResultText: (d3: number, level: number, total: number) => string;
+  limitedUsedLabel: string;
+  limitedCheckboxTitle: string;
 }
 
 export const UI_TEXT: Record<Language, UiDictionary> = {
@@ -296,6 +298,8 @@ export const UI_TEXT: Record<Language, UiDictionary> = {
     rollCasterSpellBtn: (level) => `🎲 Losuj czar (D3+${level})`,
     casterRollResultText: (d3, level, total) =>
       `Wylosowano czar #${total} (D3=${d3} + Caster ${level}). Jeśli brak celu/tokenów — przejdź do kolejnego czaru z listy.`,
+    limitedUsedLabel: 'Użyta',
+    limitedCheckboxTitle: 'Oznacz broń Limited jako zużytą w tej bitwie',
   },
   en: {
     subtitleDefault: 'One Page Rules — Tactical AI Controller (Co-Op Mode)',
@@ -411,5 +415,7 @@ export const UI_TEXT: Record<Language, UiDictionary> = {
     rollCasterSpellBtn: (level) => `🎲 Roll Spell (D3+${level})`,
     casterRollResultText: (d3, level, total) =>
       `Rolled Spell #${total} (D3=${d3} + Caster ${level}). If no valid target or tokens, cycle to the next spell.`,
+    limitedUsedLabel: 'Used',
+    limitedCheckboxTitle: 'Mark this Limited weapon as spent for this battle',
   },
 };

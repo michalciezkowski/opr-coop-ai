@@ -14,6 +14,7 @@ import {
   setUnitMorale,
   setUnitRole,
   stepUnitZone,
+  toggleLimitedWeapon,
 } from './engine.ts';
 import { UI_TEXT, getZoneLabel } from './i18n.ts';
 import {
@@ -456,6 +457,18 @@ function attachEvents(): void {
   root.addEventListener('change', (event) => {
     const target = event.target as HTMLInputElement | HTMLSelectElement | null;
     if (!target) return;
+
+    const limitedUnitId = target.getAttribute('data-toggle-limited-unit');
+    const limitedKey = target.getAttribute('data-limited-key');
+    if (limitedUnitId && limitedKey) {
+      pushUndoSnapshot();
+      state = {
+        ...state,
+        units: toggleLimitedWeapon(state.units, limitedUnitId, limitedKey),
+      };
+      render();
+      return;
+    }
 
     const activityUnitId = target.getAttribute('data-change-activity');
     if (activityUnitId) {

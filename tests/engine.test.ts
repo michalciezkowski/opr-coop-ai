@@ -11,8 +11,10 @@ import {
   setUnitActivity,
   setUnitMorale,
   stepUnitZone,
+  toggleLimitedWeapon,
 } from '../src/engine.ts';
 import type { GameState, Rng, Unit } from '../src/types.ts';
+import { isLimitedWeapon, renderWeaponsWithTips } from '../src/ui-helpers.ts';
 
 function sequenceRng(values: number[]): Rng {
   let index = 0;
@@ -52,6 +54,7 @@ function makeUnit(
     zone,
     activity,
     morale,
+    usedLimitedWeapons: [],
   };
 }
 
@@ -281,5 +284,36 @@ describe('engine', () => {
     assert.equal(objectives.find((o) => o.number === 4)?.owner, 'player');
     objectives = cycleObjectiveOwner(objectives, 4);
     assert.equal(objectives.find((o) => o.number === 4)?.owner, 'neutral');
+  });
+
+  it('przelacza i renderuje checkbox dla broni Limited oraz resetuje przy deployRandomly', () => {
+    const weapons =
+      'Carbine (18", A4), Heavy Flamer-Mod (12", A2, AP(1), Blast(3), Limited, Reliable), Hand Weapon (A2)';
+    assert.equal(isLimitedWeapon('Carbine (18", A4)'), false);
+    assert.equal(
+      isLimitedWeapon('Heavy Flamer-Mod (12", A2, AP(1), Blast(3), Limited, Reliable)'),
+      true,
+    );
+
+    let units = [makeUnit('u1', 'Veteran Leader', 'center')];
+    units = toggleLimitedWeapon(units, 'u1', '0:1');
+    assert.deepEqual(units[0].usedLimitedWeapons, ['0:1']);
+
+    const renderedUsed = renderWeaponsWithTips(weapons, 'pl', {
+      unitId: 'u1',
+      profileIndex: 0,
+      usedKeys: units[0].usedLimitedWeapons,
+    });
+    assert.match(renderedUsed, /data-toggle-limited-unit="u1"/);
+    assert.match(renderedUsed, /data-limited-key="0:1"/);
+    assert.match(renderedUsed, /is-used/);
+    assert.match(renderedUsed, /Użyta/);
+
+    units = toggleLimitedWeapon(units, 'u1', '0:1');
+    assert.deepEqual(units[0].usedLimitedWeapons, []);
+
+    units = toggleLimitedWeapon(units, 'u1', '0:1');
+    const redeployed = deployRandomly(units, sequenceRng([0.1]));
+    assert.deepEqual(redeployed[0].usedLimitedWeapons, []);
   });
 });

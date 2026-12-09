@@ -1193,6 +1193,49 @@ select:focus {
   background: rgba(249, 115, 22, 0.3);
 }
 
+.limited-weapon-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 6px;
+  margin: 1px 0;
+  border-radius: 5px;
+  border: 1px dashed rgba(245, 158, 11, 0.55);
+  background: rgba(245, 158, 11, 0.08);
+  cursor: pointer;
+  vertical-align: baseline;
+}
+
+.limited-weapon-toggle input[type='checkbox'] {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  accent-color: #f59e0b;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.limited-weapon-toggle.is-used {
+  border-color: rgba(148, 163, 184, 0.35);
+  background: rgba(15, 23, 42, 0.45);
+  opacity: 0.65;
+}
+
+.limited-weapon-toggle.is-used .limited-weapon-text {
+  text-decoration: line-through;
+}
+
+.limited-used-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(148, 163, 184, 0.2);
+  color: #cbd5e1;
+}
+
 @media (max-width: 960px) {
   .zones-grid,
   .missions-grid,
@@ -1399,6 +1442,8 @@ const UI_TEXT                                 = {
     rollCasterSpellBtn: (level) => `🎲 Losuj czar (D3+${level})`,
     casterRollResultText: (d3, level, total) =>
       `Wylosowano czar #${total} (D3=${d3} + Caster ${level}). Jeśli brak celu/tokenów — przejdź do kolejnego czaru z listy.`,
+    limitedUsedLabel: 'Użyta',
+    limitedCheckboxTitle: 'Oznacz broń Limited jako zużytą w tej bitwie',
   },
   en: {
     subtitleDefault: 'One Page Rules — Tactical AI Controller (Co-Op Mode)',
@@ -1514,6 +1559,8 @@ const UI_TEXT                                 = {
     rollCasterSpellBtn: (level) => `🎲 Roll Spell (D3+${level})`,
     casterRollResultText: (d3, level, total) =>
       `Rolled Spell #${total} (D3=${d3} + Caster ${level}). If no valid target or tokens, cycle to the next spell.`,
+    limitedUsedLabel: 'Used',
+    limitedCheckboxTitle: 'Mark this Limited weapon as spent for this battle',
   },
 };
 
@@ -3799,6 +3846,7 @@ function createManualUnit(
     zone: 'center',
     activity: 'ready',
     morale: 'normal',
+    usedLimitedWeapons: [],
   };
 }
 
@@ -3956,6 +4004,7 @@ function parseArmyForgeRoster(rawText        , lang           = 'pl')           
         zone: 'center',
         activity: 'ready',
         morale: 'normal',
+        usedLimitedWeapons: [],
       });
       continue;
     }
@@ -3978,6 +4027,7 @@ function parseArmyForgeRoster(rawText        , lang           = 'pl')           
         zone: 'center',
         activity: 'ready',
         morale: 'normal',
+        usedLimitedWeapons: [],
       });
     }
   }
@@ -4140,6 +4190,7 @@ function deployRandomly(units        , rng      = Math.random)         {
       inAmbushReserve: unit.hasAmbush,
       activity: 'ready',
       morale: 'normal',
+      usedLimitedWeapons: [],
     };
   });
 }
@@ -4224,6 +4275,23 @@ function setUnitMorale(units        , unitId        , morale             )      
 }
 function setUnitRole(units        , unitId        , role              )         {
   return units.map((unit) => (unit.id === unitId ? { ...unit, role } : unit));
+}
+function toggleLimitedWeapon(
+  units        ,
+  unitId        ,
+  weaponKey        ,
+)         {
+  return units.map((unit) => {
+    if (unit.id !== unitId) {
+      return unit;
+    }
+    const current = unit.usedLimitedWeapons ?? [];
+    const exists = current.includes(weaponKey);
+    const next = exists
+      ? current.filter((key) => key !== weaponKey)
+      : [...current, weaponKey];
+    return { ...unit, usedLimitedWeapons: next };
+  });
 }
 
                                
@@ -4459,22 +4527,44 @@ function renderRulesListWithTips(rulesText        , lang          )         {
     .map((token) => renderRuleToken(token, lang))
     .join(', ');
 }
-function renderWeaponsWithTips(weaponsText        , lang          )         {
+function isLimitedWeapon(weaponText        )          {
+  return /\bLimited\b/i.test(weaponText);
+}
+function renderWeaponsWithTips(
+  weaponsText        ,
+  lang          ,
+  limitedCtx                             ,
+)         {
+  const text = UI_TEXT[lang];
   const weapons = splitTopLevelCommaList(weaponsText);
   return weapons
-    .map((weapon) => {
+    .map((weapon, weaponIdx) => {
       const openIdx = weapon.indexOf('(');
       const closeIdx = weapon.lastIndexOf(')');
+      let renderedWeapon        ;
       if (openIdx === -1 || closeIdx <= openIdx) {
-        return escapeHtml(weapon);
+        renderedWeapon = escapeHtml(weapon);
+      } else {
+        const prefix = weapon.slice(0, openIdx + 1);
+        const inner = weapon.slice(openIdx + 1, closeIdx);
+        const suffix = weapon.slice(closeIdx);
+        const renderedInner = splitTopLevelCommaList(inner)
+          .map((part) => renderRuleToken(part, lang))
+          .join(', ');
+        renderedWeapon = `${escapeHtml(prefix)}${renderedInner}${escapeHtml(suffix)}`;
       }
-      const prefix = weapon.slice(0, openIdx + 1);
-      const inner = weapon.slice(openIdx + 1, closeIdx);
-      const suffix = weapon.slice(closeIdx);
-      const renderedInner = splitTopLevelCommaList(inner)
-        .map((part) => renderRuleToken(part, lang))
-        .join(', ');
-      return `${escapeHtml(prefix)}${renderedInner}${escapeHtml(suffix)}`;
+
+      if (!limitedCtx || !isLimitedWeapon(weapon)) {
+        return renderedWeapon;
+      }
+
+      const key = `${limitedCtx.profileIndex}:${weaponIdx}`;
+      const isUsed = limitedCtx.usedKeys.includes(key);
+      const usedBadge = isUsed
+        ? `<span class="limited-used-badge">${escapeHtml(text.limitedUsedLabel)}</span>`
+        : '';
+
+      return `<label class="limited-weapon-toggle ${isUsed ? 'is-used' : ''}" title="${escapeHtml(text.limitedCheckboxTitle)}"><input type="checkbox" data-toggle-limited-unit="${escapeHtml(limitedCtx.unitId)}" data-limited-key="${escapeHtml(key)}" ${isUsed ? 'checked' : ''} /><span class="limited-weapon-text">${renderedWeapon}</span>${usedBadge}</label>`;
     })
     .join(', ');
 }
@@ -4502,11 +4592,13 @@ function renderProfileBlocks(
   unit      ,
   lang          ,
   showRulesExpander         ,
+  interactiveLimited = false,
 )         {
   const text = UI_TEXT[lang];
   const isJoined = unit.profiles.length > 1;
+  const usedKeys = unit.usedLimitedWeapons ?? [];
   const blocks = unit.profiles
-    .map((profile) => {
+    .map((profile, profileIndex) => {
       const statsParts           = [];
       if (isJoined) {
         statsParts.push(profile.name);
@@ -4516,8 +4608,11 @@ function renderProfileBlocks(
         statsParts.push(`${profile.quality} ${profile.defense}`.trim());
       }
       const statsLine = `<div class="profile-stats">${escapeHtml(statsParts.join(' '))}</div>`;
+      const limitedCtx = interactiveLimited
+        ? { unitId: unit.id, profileIndex, usedKeys }
+        : undefined;
       const weaponsLine = profile.weapons
-        ? `<div class="profile-weapons">${renderWeaponsWithTips(profile.weapons, lang)}</div>`
+        ? `<div class="profile-weapons">${renderWeaponsWithTips(profile.weapons, lang, limitedCtx)}</div>`
         : '';
       return `<div class="profile-block">${statsLine}${weaponsLine}</div>`;
     })
@@ -5193,7 +5288,19 @@ function renderPlayBanner(state           )         {
     const endgameBadge = guidance.isEndgame
       ? `<span class="badge badge-destroyed">${escapeHtml(text.endgameBadge)}</span>`
       : '';
-    const weapons = activeUnit.profiles.map((p) => p.weapons).filter(Boolean).join(' | ');
+    const usedKeys = activeUnit.usedLimitedWeapons ?? [];
+    const weaponsHtml = activeUnit.profiles
+      .map((p, profileIndex) =>
+        p.weapons
+          ? renderWeaponsWithTips(p.weapons, state.lang, {
+              unitId: activeUnit.id,
+              profileIndex,
+              usedKeys,
+            })
+          : '',
+      )
+      .filter(Boolean)
+      .join(' | ');
 
     const challengeHtml = guidance.challengeBonus
       ? `<div class="challenge-callout">⚡ ${escapeHtml(guidance.challengeBonus)}</div>`
@@ -5242,7 +5349,7 @@ function renderPlayBanner(state           )         {
           <div class="active-banner-main">
             <span class="active-banner-label">${escapeHtml(text.activeAiUnitHeader(zoneLabel))}</span>
             <span class="active-banner-title">${escapeHtml(activeUnit.name)} ${escapeHtml(formatProfileSummary(activeUnit))}</span>
-            ${weapons ? `<span class="active-banner-weapons">${renderWeaponsWithTips(weapons, state.lang)}</span>` : ''}
+            ${weaponsHtml ? `<span class="active-banner-weapons">${weaponsHtml}</span>` : ''}
           </div>
           <div class="actions-group">
             <span class="badge badge-role">${escapeHtml(text.roleBadgePrefix)} ${escapeHtml(guidance.roleLabel)}</span>
@@ -5314,7 +5421,7 @@ function renderPlayUnitCard(unit      , state           )         {
 
       ${renderKeyTags(unit, state.lang)}
       ${renderTransportStatusBar(unit, state, !isDestroyed)}
-      ${renderProfileBlocks(unit, state.lang, true)}
+      ${renderProfileBlocks(unit, state.lang, true, true)}
 
       <div class="unit-controls">
         <div class="unit-controls-left">
@@ -5863,6 +5970,18 @@ function attachEvents()       {
   root.addEventListener('change', (event) => {
     const target = event.target                                               ;
     if (!target) return;
+
+    const limitedUnitId = target.getAttribute('data-toggle-limited-unit');
+    const limitedKey = target.getAttribute('data-limited-key');
+    if (limitedUnitId && limitedKey) {
+      pushUndoSnapshot();
+      state = {
+        ...state,
+        units: toggleLimitedWeapon(state.units, limitedUnitId, limitedKey),
+      };
+      render();
+      return;
+    }
 
     const activityUnitId = target.getAttribute('data-change-activity');
     if (activityUnitId) {
