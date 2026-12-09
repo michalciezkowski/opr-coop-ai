@@ -1,0 +1,5345 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OPR Co-Op AI Controller</title>
+  <style>
+:root {
+  --bg: #0f141b;
+  --surface: #171f2b;
+  --surface-elevated: #1e2938;
+  --border: #2c3a4f;
+  --text: #eef3f9;
+  --text-muted: #9aa9be;
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --active: #f59e0b;
+  --active-bg: rgba(245, 158, 11, 0.14);
+  --activated: #10b981;
+  --activated-bg: rgba(16, 185, 129, 0.12);
+  --destroyed: #ef4444;
+  --destroyed-bg: rgba(239, 68, 68, 0.12);
+  --shaken: #f97316;
+  --shaken-bg: rgba(249, 115, 22, 0.18);
+  --radius: 10px;
+  --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.45;
+  min-height: 100vh;
+}
+
+.app-shell {
+  max-width: 1520px;
+  margin: 0 auto;
+  padding: 16px 20px 40px;
+}
+
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.app-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.app-brand h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  letter-spacing: 0.02em;
+}
+
+.app-brand .subtitle {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.stepper {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.step-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  background: var(--surface);
+}
+
+.step-pill.is-current {
+  border-color: var(--accent);
+  color: #ffffff;
+  background: rgba(59, 130, 246, 0.22);
+}
+
+.step-pill.is-done {
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #86efac;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: var(--shadow);
+}
+
+.panel h2 {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+
+.panel p.helper {
+  margin: 0 0 14px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+textarea,
+input[type='text'],
+select {
+  background: #101620;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-family: inherit;
+  font-size: 0.92rem;
+}
+
+textarea:focus,
+input[type='text']:focus,
+select:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.roster-input {
+  width: 100%;
+  min-height: 320px;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 0.86rem;
+  resize: vertical;
+  margin-bottom: 14px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.05s ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: #283649;
+  border-color: #465b78;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.btn-success {
+  background: #059669;
+  border-color: #10b981;
+  color: #ffffff;
+}
+
+.btn-success:hover:not(:disabled) {
+  background: #047857;
+}
+
+.btn-danger {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.5);
+  color: #fca5a5;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.28);
+}
+
+.btn-sm {
+  padding: 5px 9px;
+  font-size: 0.8rem;
+}
+
+.btn-lg {
+  padding: 11px 20px;
+  font-size: 1rem;
+}
+
+.actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.actions-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.alert {
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  margin-bottom: 14px;
+  border: 1px solid var(--border);
+}
+
+.alert-info {
+  background: rgba(59, 130, 246, 0.12);
+  border-color: rgba(59, 130, 246, 0.4);
+  color: #bfdbfe;
+}
+
+.alert-warning {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #fde68a;
+}
+
+.alert-success {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #a7f3d0;
+}
+
+.alert-danger {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fecaca;
+}
+
+/* Verify phase */
+.verify-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 14px 0 18px;
+}
+
+.verify-row {
+  display: grid;
+  grid-template-columns: 36px minmax(170px, 1fr) minmax(200px, 1.3fr) 185px auto auto;
+  gap: 10px;
+  align-items: center;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.verify-index {
+  color: var(--text-muted);
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.verify-meta {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.add-unit-form {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(240px, 1.4fr) auto;
+  gap: 10px;
+  padding: 12px;
+  background: #131a24;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  margin-bottom: 18px;
+}
+
+/* Control bar in Play & Deploy */
+.control-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow);
+}
+
+.round-badge {
+  font-size: 1.05rem;
+  font-weight: 800;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: rgba(59, 130, 246, 0.2);
+  border: 1px solid rgba(59, 130, 246, 0.5);
+  color: #dbeafe;
+}
+
+.stat-chip {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #101620;
+  border: 1px solid var(--border);
+}
+
+.stat-chip strong {
+  color: var(--text);
+}
+
+/* Active banner */
+.active-banner {
+  background: var(--active-bg);
+  border: 2px solid var(--active);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.active-banner-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.active-banner-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.active-banner-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fcd34d;
+}
+
+.active-banner-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.active-banner-weapons {
+  font-size: 0.88rem;
+  color: #fef3c7;
+}
+
+.tactical-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.tactical-box {
+  background: rgba(15, 20, 27, 0.72);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 0.85rem;
+}
+
+.tactical-box h4 {
+  margin: 0 0 6px;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #fcd34d;
+}
+
+.tactical-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: #eef3f9;
+}
+
+.tactical-note {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.25);
+  font-size: 0.81rem;
+  color: #cbd5e1;
+}
+
+.challenge-callout {
+  background: rgba(239, 68, 68, 0.2);
+  border: 1px solid rgba(239, 68, 68, 0.6);
+  color: #fecaca;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+/* Deploy options */
+.deploy-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  background: #131a24;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 16px;
+  margin-bottom: 14px;
+  font-size: 0.88rem;
+}
+
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.checkbox-label input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+
+/* Mission Cards panel */
+.missions-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow);
+}
+
+.missions-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.missions-title {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: #dbeafe;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vp-tracker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.vp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #101620;
+  border: 1px solid var(--border);
+  font-size: 0.84rem;
+}
+
+.vp-pill.vp-ai {
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.vp-pill.vp-player {
+  border-color: rgba(59, 130, 246, 0.5);
+}
+
+.vp-btn {
+  padding: 1px 6px;
+  font-size: 0.78rem;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.vp-btn:hover {
+  background: #283649;
+}
+
+.missions-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mission-card {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--accent);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mission-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mission-code {
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #101620;
+  border: 1px solid var(--border);
+  color: #93c5fd;
+}
+
+.mission-name {
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: #ffffff;
+}
+
+.mission-condition {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.mission-rolled {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #fde68a;
+}
+
+.mission-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(44, 58, 79, 0.75);
+}
+
+.badge-role {
+  background: rgba(59, 130, 246, 0.16);
+  color: #93c5fd;
+  border: 1px solid rgba(59, 130, 246, 0.35);
+}
+
+.badge-transport {
+  background: rgba(168, 85, 247, 0.18);
+  color: #e9d5ff;
+  border: 1px solid rgba(168, 85, 247, 0.5);
+}
+
+.key-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.tag-pill {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #101620;
+  border: 1px solid #33455f;
+  color: #cbd5e1;
+}
+
+.tag-pill.tag-highlight {
+  background: rgba(168, 85, 247, 0.2);
+  border-color: rgba(168, 85, 247, 0.55);
+  color: #f3e8ff;
+}
+
+.verify-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.verify-item .verify-row {
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+.verify-subbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 6px;
+  margin-left: 46px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.2);
+  font-size: 0.82rem;
+}
+
+.transport-assign {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #e9d5ff;
+  font-weight: 600;
+}
+
+.transport-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: rgba(168, 85, 247, 0.14);
+  border: 1px solid rgba(168, 85, 247, 0.4);
+  font-size: 0.78rem;
+  color: #f3e8ff;
+}
+
+.lang-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  background: #131a24;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.lang-bar-label {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.lang-switcher {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.lang-btn {
+  padding: 5px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lang-btn:hover {
+  color: var(--text);
+  border-color: #465b78;
+}
+
+.lang-btn.is-active {
+  background: rgba(59, 130, 246, 0.25);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+/* ArmyForge-style hover tooltips */
+.rule-tip-trigger {
+  text-decoration: underline dotted rgba(147, 197, 253, 0.7);
+  text-underline-offset: 2px;
+  cursor: help;
+  border-radius: 3px;
+  transition: color 0.12s ease, background 0.12s ease;
+}
+
+.rule-tip-trigger:hover,
+.rule-tip-trigger:focus {
+  color: #ffffff;
+  background: rgba(59, 130, 246, 0.22);
+  outline: none;
+}
+
+.tag-pill.rule-tip-trigger {
+  text-decoration: none;
+  border-style: dashed;
+}
+
+.tag-pill.rule-tip-trigger:hover,
+.tag-pill.rule-tip-trigger:focus {
+  border-color: var(--accent);
+}
+
+.rule-tooltip {
+  position: fixed;
+  z-index: 9999;
+  max-width: 340px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #0b1017;
+  border: 1px solid #4c6487;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+  color: #eef3f9;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.rule-tooltip-title {
+  font-weight: 800;
+  color: #93c5fd;
+  margin-bottom: 3px;
+  font-size: 0.84rem;
+}
+
+.rule-tooltip-desc {
+  color: #dbeafe;
+}
+
+/* Objectives 6-square setup */
+.objectives-panel,
+.ambush-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  margin-bottom: 14px;
+}
+
+.objectives-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.obj-cell {
+  background: #101620;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.obj-square-label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.obj-markers {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.obj-marker {
+  font-size: 0.8rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.25);
+  border: 1px solid var(--accent);
+  color: #ffffff;
+}
+
+/* Ambush reserve */
+.ambush-panel {
+  border-color: rgba(168, 85, 247, 0.5);
+  background: rgba(168, 85, 247, 0.08);
+}
+
+.ambush-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ambush-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--surface-elevated);
+  border: 1px solid rgba(168, 85, 247, 0.45);
+  font-size: 0.84rem;
+}
+
+/* Round doctrine & Caster roll */
+.doctrine-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: var(--radius);
+  background: rgba(59, 130, 246, 0.14);
+  border: 1px solid rgba(59, 130, 246, 0.5);
+  font-size: 0.86rem;
+  color: #dbeafe;
+}
+
+.doctrine-label {
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #93c5fd;
+  margin-right: 6px;
+}
+
+.caster-roll-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(168, 85, 247, 0.16);
+  border: 1px solid rgba(168, 85, 247, 0.5);
+}
+
+.caster-roll-result {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #f3e8ff;
+}
+
+/* 3-Zone board */
+.zones-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.zone-column {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+  min-height: 280px;
+}
+
+.zone-column.is-highlighted-zone {
+  border-color: var(--active);
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.45);
+}
+
+.zone-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.zone-header h3 {
+  margin: 0;
+  font-size: 1rem;
+  letter-spacing: 0.02em;
+}
+
+.zone-count {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  background: #101620;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+
+.zone-empty {
+  text-align: center;
+  padding: 28px 10px;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
+
+.unit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Unit card */
+.unit-card {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-left: 4px solid #64748b;
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  transition: opacity 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.unit-card.state-active {
+  border-color: var(--active);
+  border-left-width: 5px;
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.18), rgba(30, 41, 56, 0.96));
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
+}
+
+.unit-card.state-activated {
+  border-left-color: var(--activated);
+  opacity: 0.68;
+}
+
+.unit-card.state-destroyed {
+  border-left-color: var(--destroyed);
+  background: rgba(239, 68, 68, 0.07);
+  opacity: 0.48;
+}
+
+.unit-card.state-destroyed .unit-name {
+  text-decoration: line-through;
+}
+
+.unit-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.unit-name {
+  font-weight: 700;
+  font-size: 0.96rem;
+  color: #ffffff;
+}
+
+.unit-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  justify-content: flex-end;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.badge-ready {
+  background: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+}
+
+.badge-active {
+  background: var(--active);
+  color: #111827;
+}
+
+.badge-activated {
+  background: var(--activated-bg);
+  color: #6ee7b7;
+  border: 1px solid rgba(16, 185, 129, 0.4);
+}
+
+.badge-destroyed {
+  background: var(--destroyed-bg);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+}
+
+.badge-shaken {
+  background: var(--shaken-bg);
+  color: #fdba74;
+  border: 1px solid rgba(249, 115, 22, 0.65);
+}
+
+.profile-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 2px;
+}
+
+.profile-block + .profile-block {
+  border-top: 1px dashed rgba(148, 163, 184, 0.22);
+  padding-top: 5px;
+  margin-top: 2px;
+}
+
+.profile-stats {
+  font-size: 0.8rem;
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+.profile-weapons {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.rules-details {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.rules-details summary {
+  cursor: pointer;
+  color: #93c5fd;
+  user-select: none;
+}
+
+.rules-details .rules-body {
+  margin-top: 4px;
+  padding: 6px 8px;
+  background: #101620;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  color: #dbeafe;
+}
+
+.unit-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(44, 58, 79, 0.75);
+}
+
+.unit-controls-left,
+.unit-controls-right {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.activity-select {
+  padding: 4px 6px;
+  font-size: 0.78rem;
+}
+
+.btn-morale-shaken {
+  background: var(--shaken-bg);
+  border-color: var(--shaken);
+  color: #fed7aa;
+}
+
+.btn-morale-shaken:hover:not(:disabled) {
+  background: rgba(249, 115, 22, 0.3);
+}
+
+@media (max-width: 960px) {
+  .zones-grid,
+  .missions-grid,
+  .tactical-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .verify-row,
+  .add-unit-form {
+    grid-template-columns: 1fr;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell"></div>
+  <script>
+(function () {
+'use strict';
+
+// --- types.ts ---
+
+
+// --- i18n.ts ---
+const ZONE_LABELS_I18N                                           = {
+  pl: {
+    left: 'Strefa Lewa',
+    center: 'Strefa Środek',
+    right: 'Strefa Prawa',
+  },
+  en: {
+    left: 'Left Zone',
+    center: 'Center Zone',
+    right: 'Right Zone',
+  },
+};
+const ACTIVITY_LABELS_I18N                                                  = {
+  pl: {
+    ready: 'Do aktywacji',
+    active: 'Aktywny',
+    activated: 'Aktywowany',
+    destroyed: 'Zniszczony',
+  },
+  en: {
+    ready: 'Ready',
+    active: 'Active',
+    activated: 'Activated',
+    destroyed: 'Destroyed',
+  },
+};
+const MORALE_LABELS_I18N                                                = {
+  pl: {
+    normal: 'Normal',
+    shaken: 'Shaken',
+  },
+  en: {
+    normal: 'Normal',
+    shaken: 'Shaken',
+  },
+};
+const ROLE_LABELS_I18N                                                 = {
+  pl: {
+    fire_support: 'Wsparcie / Snajper',
+    assault: 'Szturmowiec (Melee)',
+    flanker: 'Flankownik (Mobilny)',
+    heavy: 'Ciężki / Taran',
+    objective: 'Zdobywca (Piechota)',
+    transport: 'Transport',
+  },
+  en: {
+    fire_support: 'Fire Support / Sniper',
+    assault: 'Assault (Melee)',
+    flanker: 'Flanker (Mobile)',
+    heavy: 'Heavy / Bruiser',
+    objective: 'Objective Holder',
+    transport: 'Transport',
+  },
+};
+function getZoneLabel(zone        , lang          )         {
+  return ZONE_LABELS_I18N[lang][zone];
+}
+function getActivityLabel(activity               , lang          )         {
+  return ACTIVITY_LABELS_I18N[lang][activity];
+}
+function getMoraleLabel(morale             , lang          )         {
+  return MORALE_LABELS_I18N[lang][morale];
+}
+function getRoleLabel(role              , lang          )         {
+  return ROLE_LABELS_I18N[lang][role];
+}
+const UI_TEXT                                 = {
+  pl: {
+    subtitleDefault: 'One Page Rules — taktyczny kontroler AI (tryb Co-Op)',
+    steps: {
+      import: '1. Import',
+      verify: '2. Weryfikacja',
+      deploy: '3. Rozstawienie',
+      play: '4. Rozgrywka',
+    },
+    languageLabel: 'Język aplikacji / Language:',
+    importTitle: 'Import rozpiski z ArmyForge',
+    importHelper:
+      'Wklej tekstowy eksport rozpiski z ArmyForge (GF lub GFF). Obsługiwane są nagłówki [N Units], mnożniki (np. 3x), bohaterowie dołączeni przez | Joined to: oraz automatyczne przypisanie ról taktycznych i transportów.',
+    loadSample: 'Wklej przykład',
+    clear: 'Wyczyść',
+    parseRoster: 'Wczytaj rozpiskę →',
+    verifyTitle: 'Weryfikacja rozpiski i ról taktycznych AI',
+    verifyHelper:
+      'Sprawdź rozpoznane jednostki, popraw nazwy/uzbrojenie, zmień rolę taktyczną lub przypisz pasażera do Transportu.',
+    recognizedWithExpected: (found, expected) =>
+      `Rozpoznano <strong>${found}</strong> z <strong>${expected}</strong> unitów z nagłówka.`,
+    recognizedOnly: (found) => `Rozpoznano <strong>${found}</strong> unitów.`,
+    emptyUnitList: 'Lista unitów jest pusta. Dodaj przynajmniej jeden unit poniżej.',
+    unitNamePlaceholder: 'Nazwa unitu',
+    weaponsPlaceholder: 'Uzbrojenie (opcjonalnie)',
+    joinedSquadTitle: (count) => `Połączony oddział (${count} profile)`,
+    roleAriaLabel: 'Rola taktyczna',
+    deleteBtn: 'Usuń',
+    emptyTransportOption: '— Pusty transport —',
+    modelsShort: 'mod.',
+    transportPassengerLabel: (cap) => `🚛 Transport(${cap}) — Pasażer:`,
+    inTransportBadge: (carrier) => `🚛 W transporcie: ${carrier}`,
+    newUnitNamePlaceholder: 'Nazwa nowego unitu (np. Scout Squad)',
+    newUnitWeaponsPlaceholder: 'Uzbrojenie / notatka (opcjonalnie)',
+    addUnitBtn: '+ Dodaj unit',
+    backToImport: '← Wróć do importu',
+    acceptAndDeploy: 'Akceptuj i rozstaw losowo →',
+    specialRulesSummary: 'Zasady specjalne',
+    insideTransport: (names) => `🚛 W środku: <strong>${names}</strong>`,
+    emptyTransportStatus: (cap) => `🚛 Transport(${cap}): pusty`,
+    embarkedInStatus: (carrier) => `🚛 W transporcie: <strong>${carrier}</strong>`,
+    disembarkBtn: '⬇ Wyładuj',
+    noUnitsInZone: 'Brak jednostek w tej strefie',
+    movesWithTransport: 'Porusza się z transportem',
+    moveZoneLabel: 'Przenieś strefę:',
+    moveLeftTitle: 'Przenieś w lewo',
+    moveRightTitle: 'Przenieś w prawo',
+    unitsCount: (count) => `${count} unitów`,
+    backToVerify: '← Wróć do edycji',
+    rerollDeploy: '🎲 Przelosuj rozstawienie',
+    totalUnits: 'Łącznie unitów:',
+    startGame: 'Start rozgrywki →',
+    missionsToggleLabel: 'Mission Cards: Total Domination (wspólna talia 36 kart, 3 aktywne karty + VP)',
+    challengeToggleLabel: 'Challenge Bonuses (przypomnienie +1 Hit / +1 Defense gdy AI remisuje lub przegrywa VP)',
+    missionsPanelTitle: 'Mission Cards (Total Domination)',
+    deckCount: (count) => `Talia: ${count}`,
+    playersLabel: 'Gracze:',
+    aiLabel: 'AI:',
+    refillMissionsBtn: 'Dobierz do 3',
+    noActiveMissions: 'Brak aktywnych kart — kliknij „Dobierz do 3” lub zakończ rundę.',
+    rolledObjectiveLabel: (num) => `🎲 Wylosowany znacznik (D6): #${num}`,
+    playerScoreBtn: (vp) => `Gracz +${vp}`,
+    aiScoreBtn: (vp) => `AI +${vp}`,
+    mulliganBtn: 'Wymień (R1)',
+    discardBtn: 'Odrzuć',
+    allAiDestroyed: '<strong>Koniec bitwy:</strong> Wszystkie jednostki AI zostały zniszczone.',
+    activeAiUnitHeader: (zone) => `Aktywna jednostka AI • ${zone}`,
+    poolShaken: 'Pula: Shaken',
+    endgameBadge: 'FINAŁ (Runda 4+)',
+    lastUnitInRound: 'Ostatni unit w tej rundzie',
+    roleBadgePrefix: 'Rola:',
+    moveAndActionTitle: (roleLabel) => `Ruch i Akcja (${roleLabel})`,
+    targetAndMissionsTitle: 'Priorytet celu i Misje',
+    unitRulesPrefix: 'Zasady unitu:',
+    activeMissionsPrefix: 'Aktywne Mission Cards:',
+    roundDoneBanner: (round) =>
+      `Wszystkie niezniszczone jednostki AI zostały aktywowane w <strong>Rundzie ${round}</strong>. Podlicz karty misji i kliknij <strong>Zakończ rundę</strong>.`,
+    roundReadyBanner: (round) =>
+      `<strong>Runda ${round}:</strong> Gdy przyjdzie kolej AI, kliknij <strong>Losuj aktywację AI</strong> — aplikacja wskaże jednostkę i gotowy plan jej ruchu.`,
+    activityAriaLabel: 'Stan aktywności',
+    moraleToggleTitle: 'Przełącz stan morale (Normal / Shaken)',
+    restoreUnit: '↺ Przywróć',
+    destroyUnit: 'Zniszcz',
+    restoreUnitTitle: 'Przywróć unit do gry',
+    destroyUnitTitle: 'Oznacz jako zniszczony',
+    zoneHeaderStats: (ready, alive) => `Do akt.: ${ready} / Żywe: ${alive}`,
+    roundLabel: (round) => `Runda ${round}`,
+    readyCounter: 'Do aktywacji:',
+    aliveCounter: 'Żywe:',
+    drawAiBtn: '🎲 Losuj aktywację AI',
+    endRoundBtn: 'Zakończ rundę →',
+    newGameBtn: 'Nowa gra',
+    confirmReset: 'Rozpocząć nową grę? Bieżący stan rozgrywki zostanie utracony.',
+    transportDestroyedAlert: (transportName, passengerNames) =>
+      `Transport ${transportName} został zniszczony z pasażerem (${passengerNames}) w środku! Wyładuj modele w 6", wykonaj test Dangerous Terrain (OPR) i oznacz oddział jako Shaken.`,
+    parseEmptyFallback: 'Nie udało się rozpoznać żadnych unitów.',
+    undoBtn: '↶ Cofnij',
+    ambushReserveTitle: 'Rezerwa (Ambush — wchodzi na starcie Rundy 2)',
+    ambushReserveHelper:
+      'Zgodnie z OPR AI jednostki z Ambush pomijają losowanie w 1. rundzie i wchodzą na planszę na początku 2. rundy (>9" od wrogów).',
+    deployAmbushBtn: '⬇ Wystaw teraz',
+    ambushDeployedBanner: (entries) =>
+      `Runda 2 — Wejście rezerw Ambush (>9" od wrogów): ${entries}.`,
+    doctrineToggleLabel: 'Doktryna Rundy (losowa postawa taktyczna AI na każdą rundę)',
+    doctrineBannerLabel: 'Doktryna Rundy AI',
+    rerollDoctrineBtn: '🎲 Przelosuj',
+    objectivesSetupTitle: 'Generator znaczników AI (siatka 6 pól, znaczniki 1–6)',
+    rollObjectivesBtn: '🎲 Wylosuj znaczniki (1–6)',
+    objectiveSquareLabel: (sq) => `Pole ${sq}`,
+    rollCasterSpellBtn: (level) => `🎲 Losuj czar (D3+${level})`,
+    casterRollResultText: (d3, level, total) =>
+      `Wylosowano czar #${total} (D3=${d3} + Caster ${level}). Jeśli brak celu/tokenów — przejdź do kolejnego czaru z listy.`,
+  },
+  en: {
+    subtitleDefault: 'One Page Rules — Tactical AI Controller (Co-Op Mode)',
+    steps: {
+      import: '1. Import',
+      verify: '2. Verify',
+      deploy: '3. Deployment',
+      play: '4. Play',
+    },
+    languageLabel: 'Language / Język:',
+    importTitle: 'Import ArmyForge Roster',
+    importHelper:
+      'Paste a text roster exported from ArmyForge (GF or GFF). Supports [N Units] headers, multipliers (e.g. 3x), heroes attached via | Joined to:, and automatic tactical role & transport assignment.',
+    loadSample: 'Load Sample',
+    clear: 'Clear',
+    parseRoster: 'Parse Roster →',
+    verifyTitle: 'Verify Roster & AI Tactical Roles',
+    verifyHelper:
+      'Review parsed units, edit names/weapons, adjust tactical roles, or assign passengers to Transports.',
+    recognizedWithExpected: (found, expected) =>
+      `Parsed <strong>${found}</strong> of <strong>${expected}</strong> units from header.`,
+    recognizedOnly: (found) => `Parsed <strong>${found}</strong> units.`,
+    emptyUnitList: 'Unit list is empty. Add at least one unit below.',
+    unitNamePlaceholder: 'Unit name',
+    weaponsPlaceholder: 'Weapons (optional)',
+    joinedSquadTitle: (count) => `Joined unit (${count} profiles)`,
+    roleAriaLabel: 'Tactical role',
+    deleteBtn: 'Delete',
+    emptyTransportOption: '— Empty transport —',
+    modelsShort: 'mod.',
+    transportPassengerLabel: (cap) => `🚛 Transport(${cap}) — Passenger:`,
+    inTransportBadge: (carrier) => `🚛 Embarked in: ${carrier}`,
+    newUnitNamePlaceholder: 'New unit name (e.g. Scout Squad)',
+    newUnitWeaponsPlaceholder: 'Weapons / note (optional)',
+    addUnitBtn: '+ Add Unit',
+    backToImport: '← Back to Import',
+    acceptAndDeploy: 'Accept & Deploy Randomly →',
+    specialRulesSummary: 'Special Rules',
+    insideTransport: (names) => `🚛 Carrying: <strong>${names}</strong>`,
+    emptyTransportStatus: (cap) => `🚛 Transport(${cap}): empty`,
+    embarkedInStatus: (carrier) => `🚛 Embarked in: <strong>${carrier}</strong>`,
+    disembarkBtn: '⬇ Disembark',
+    noUnitsInZone: 'No units in this zone',
+    movesWithTransport: 'Moves with transport',
+    moveZoneLabel: 'Move zone:',
+    moveLeftTitle: 'Move left',
+    moveRightTitle: 'Move right',
+    unitsCount: (count) => `${count} ${count === 1 ? 'unit' : 'units'}`,
+    backToVerify: '← Back to Verify',
+    rerollDeploy: '🎲 Re-roll Deployment',
+    totalUnits: 'Total units:',
+    startGame: 'Start Game →',
+    missionsToggleLabel: 'Mission Cards: Total Domination (shared 36-card deck, 3 active cards + VP)',
+    challengeToggleLabel: 'Challenge Bonuses (+1 Hit / +1 Defense reminder when AI is tied or losing on VP)',
+    missionsPanelTitle: 'Mission Cards (Total Domination)',
+    deckCount: (count) => `Deck: ${count}`,
+    playersLabel: 'Players:',
+    aiLabel: 'AI:',
+    refillMissionsBtn: 'Draw to 3',
+    noActiveMissions: 'No active cards — click "Draw to 3" or end the round.',
+    rolledObjectiveLabel: (num) => `🎲 Rolled Objective (D6): #${num}`,
+    playerScoreBtn: (vp) => `Player +${vp}`,
+    aiScoreBtn: (vp) => `AI +${vp}`,
+    mulliganBtn: 'Swap (R1)',
+    discardBtn: 'Discard',
+    allAiDestroyed: '<strong>Battle Over:</strong> All AI units have been destroyed.',
+    activeAiUnitHeader: (zone) => `Active AI Unit • ${zone}`,
+    poolShaken: 'Pool: Shaken',
+    endgameBadge: 'ENDGAME (Round 4+)',
+    lastUnitInRound: 'Last unit this round',
+    roleBadgePrefix: 'Role:',
+    moveAndActionTitle: (roleLabel) => `Movement & Action (${roleLabel})`,
+    targetAndMissionsTitle: 'Target Priority & Missions',
+    unitRulesPrefix: 'Unit rules:',
+    activeMissionsPrefix: 'Active Mission Cards:',
+    roundDoneBanner: (round) =>
+      `All living AI units have activated in <strong>Round ${round}</strong>. Score mission cards and click <strong>End Round</strong>.`,
+    roundReadyBanner: (round) =>
+      `<strong>Round ${round}:</strong> When it is the AI's turn, click <strong>Draw AI Activation</strong> to select a unit and view its tactical plan.`,
+    activityAriaLabel: 'Activity state',
+    moraleToggleTitle: 'Toggle morale state (Normal / Shaken)',
+    restoreUnit: '↺ Restore',
+    destroyUnit: 'Destroy',
+    restoreUnitTitle: 'Restore unit to play',
+    destroyUnitTitle: 'Mark as destroyed',
+    zoneHeaderStats: (ready, alive) => `Ready: ${ready} / Alive: ${alive}`,
+    roundLabel: (round) => `Round ${round}`,
+    readyCounter: 'Ready:',
+    aliveCounter: 'Alive:',
+    drawAiBtn: '🎲 Draw AI Activation',
+    endRoundBtn: 'End Round →',
+    newGameBtn: 'New Game',
+    confirmReset: 'Start a new game? Current game state will be lost.',
+    transportDestroyedAlert: (transportName, passengerNames) =>
+      `Transport ${transportName} was destroyed with passenger (${passengerNames}) inside! Place models within 6", roll Dangerous Terrain test (OPR), and mark the unit as Shaken.`,
+    parseEmptyFallback: 'Could not recognize any units.',
+    undoBtn: '↶ Undo',
+    ambushReserveTitle: 'Ambush Reserve (deploys at start of Round 2)',
+    ambushReserveHelper:
+      'Per OPR AI rules, Ambush units stay in reserve during Round 1 and deploy at the start of Round 2 (>9" from enemies).',
+    deployAmbushBtn: '⬇ Deploy Now',
+    ambushDeployedBanner: (entries) =>
+      `Round 2 — Ambush Reserves Deployed (>9" from enemies): ${entries}.`,
+    doctrineToggleLabel: 'Round Doctrine (random AI tactical stance each round)',
+    doctrineBannerLabel: 'AI Round Doctrine',
+    rerollDoctrineBtn: '🎲 Re-roll',
+    objectivesSetupTitle: 'AI Objectives Setup (6-square grid, Objectives 1–6)',
+    rollObjectivesBtn: '🎲 Roll Objectives (1–6)',
+    objectiveSquareLabel: (sq) => `Square ${sq}`,
+    rollCasterSpellBtn: (level) => `🎲 Roll Spell (D3+${level})`,
+    casterRollResultText: (d3, level, total) =>
+      `Rolled Spell #${total} (D3=${d3} + Caster ${level}). If no valid target or tokens, cycle to the next spell.`,
+  },
+};
+
+// --- rules-glossary.ts ---
+const RULES_GLOSSARY                                    = {
+  // --- CORE & SHARED SPECIAL RULES (GF / GFF v3.6) ---
+  ambush: {
+    name: 'Ambush',
+    description: {
+      pl: 'Jednostka może pozostać w rezerwie i wejść na początku dowolnej rundy po 1., w odległości powyżej 9" od wrogów (AI zawsze wystawia w 2. rundzie).',
+      en: 'May be set aside in reserve and deployed at the start of any round after the first, over 9" away from enemies (AI always deploys in Round 2).',
+    },
+  },
+  ap: {
+    name: 'AP({X})',
+    description: {
+      pl: 'Cel otrzymuje modyfikator -{X} do rzutów obronnych (Defense) przeciwko trafieniom z tej broni.',
+      en: 'Targets take -{X} to Defense rolls when blocking hits from this weapon.',
+    },
+  },
+  armor: {
+    name: 'Armor({X})',
+    description: {
+      pl: 'Model posiada poprawioną obronę (Defense {X}+) dzięki ciężkiemu pancerzowi lub tarczy.',
+      en: 'This model improves its Defense to {X}+ via heavy armor or shield.',
+    },
+  },
+  assault: {
+    name: 'Assault',
+    description: {
+      pl: 'Broń szturmowa krótkiego zasięgu — zaprojektowana do strzelania w ruchu (Advance) i wsparcia szarży.',
+      en: 'Short-range assault weapon designed for firing on the move (Advance) and supporting charges.',
+    },
+  },
+  bane: {
+    name: 'Bane',
+    description: {
+      pl: 'Trafienia z tej broni ignorują Regeneration, a cel musi przerzucić udane rzuty obronne (Defense).',
+      en: 'Hits from this weapon ignore Regeneration, and targets must re-roll unmodified successful Defense rolls.',
+    },
+  },
+  blast: {
+    name: 'Blast({X})',
+    description: {
+      pl: 'Ignoruje osłonę (Cover) i mnoży każde trafienie razy {X} (maksymalnie do liczby modeli w atakowanym oddziale).',
+      en: 'Ignores Cover and multiplies each hit by {X} (up to as many hits as models in the target unit).',
+    },
+  },
+  bounding: {
+    name: 'Bounding',
+    description: {
+      pl: 'Podczas aktywacji model może przeskoczyć o D3+1" w dowolnym kierunku, ignorując teren i inne modele.',
+      en: 'When activated, this model may jump D3+1" in any direction, ignoring terrain and other models.',
+    },
+  },
+  caster: {
+    name: 'Caster({X})',
+    description: {
+      pl: 'Otrzymuje {X} tokenów zaklęć na początku każdej rundy (maks. 6). Może rzucać czary przed atakiem (rzut 4+ na kości, można dopalać tokenami).',
+      en: 'Gets {X} spell tokens at the start of each round (max 6). May cast spells before attacking (4+ to cast, may spend tokens to modify).',
+    },
+  },
+  counter: {
+    name: 'Counter',
+    description: {
+      pl: 'Gdy oddział zostanie zaszarżowany, atakuje przed szarżującym (Impact nadal wchodzi pierwszy) i redukuje trafienia z Impact o 1 na model.',
+      en: 'Strikes first when charged (after Impact), and reduces incoming Impact hits by 1 per model with this rule.',
+    },
+  },
+  deadly: {
+    name: 'Deadly({X})',
+    description: {
+      pl: 'Każda nieobroniona rana zadaje {X} obrażeń zamiast 1 (przypisywane najpierw do jednego modelu, nadmiarowe rany nie przechodzą dalej).',
+      en: 'Assign each wound to one model and multiply it by {X} (excess wounds do not carry over to other models).',
+    },
+  },
+  evasive: {
+    name: 'Evasive',
+    description: {
+      pl: 'Przeciwnicy otrzymują -1 do rzutów na trafienie przeciwko tej jednostce.',
+      en: 'Enemies get -1 to hit rolls when attacking this unit.',
+    },
+  },
+  fast: {
+    name: 'Fast',
+    description: {
+      pl: 'Porusza się szybciej: +2" przy akcji Advance (8") oraz +4" przy akcjach Rush i Charge (16").',
+      en: 'Moves +2" when using Advance (8") and +4" when using Rush/Charge (16").',
+    },
+  },
+  fear: {
+    name: 'Fear({X})',
+    description: {
+      pl: 'W walce wręcz liczy się tak, jakby zadał +{X} dodatkowych ran przy ustalaniu zwycięzcy starcia.',
+      en: 'Counts as having dealt +{X} extra wounds when determining who won a melee.',
+    },
+  },
+  fearless: {
+    name: 'Fearless',
+    description: {
+      pl: 'Gdy nie zda testu morale, rzuca dodatkową kością — na 4+ test zostaje jednak zdany.',
+      en: 'Whenever this unit fails a morale test, roll one die: on a 4+ it counts as passed instead.',
+    },
+  },
+  flying: {
+    name: 'Flying',
+    description: {
+      pl: 'Może przelatywać nad modelami i terenem oraz ignoruje efekty trudnego terenu (Difficult Terrain).',
+      en: 'May move through units and terrain, and ignores terrain effects when moving.',
+    },
+  },
+  fortified: {
+    name: 'Fortified',
+    description: {
+      pl: 'Gdy większość modeli w oddziale ma tę zasadę, przyjmowane trafienia mają AP obniżone o 1 (do minimum AP(0)).',
+      en: 'When units where most models have this rule take hits, those hits count as having AP(-1), to a min. of AP(0).',
+    },
+  },
+  furious: {
+    name: 'Furious',
+    description: {
+      pl: 'Podczas szarży (Charge) niemodyfikowane wyniki 6 na trafienie w walce wręcz zadają 1 dodatkowe trafienie.',
+      en: 'When charging, unmodified hit rolls of 6 in melee deal 1 extra hit.',
+    },
+  },
+  guarded: {
+    name: 'Guarded',
+    description: {
+      pl: 'Dopóki oddział nie aktywował się i nie ruszył w tej rundzie, otrzymuje +1 do rzutów obronnych (Defense).',
+      en: 'As long as the unit has not activated and moved this round, it gets +1 to Defense rolls.',
+    },
+  },
+  hero: {
+    name: 'Hero',
+    description: {
+      pl: 'Bohater może dołączyć do jednego oddziału (bez innego Bohatera) podczas rozstawienia; używa obrony oddziału, dopóki żyją inni członkowie.',
+      en: 'May be deployed as part of one multi-model unit without another Hero, using the unit’s Defense until all other models are killed.',
+    },
+  },
+  'ignores cover': {
+    name: 'Ignores Cover',
+    description: {
+      pl: 'Cel nie otrzymuje premii +1 do obrony z tytułu osłony (Cover Terrain).',
+      en: 'Targets do not benefit from +1 to Defense rolls from Cover terrain.',
+    },
+  },
+  impact: {
+    name: 'Impact({X})',
+    description: {
+      pl: 'Po szarży (Charge) zadaje automatycznie {X} trafień w walce wręcz przed zwykłymi atakami.',
+      en: 'Deals {X} automatic hits in melee when charging, before regular attacks.',
+    },
+  },
+  indirect: {
+    name: 'Indirect',
+    description: {
+      pl: 'Może strzelać do celów bez linii widzenia (i ignoruje Cover po drodze), ale przy ruchu (Advance) ma -1 do trafienia.',
+      en: 'May target enemies out of line of sight and ignores Cover from sight blockers, but gets -1 to hit after moving.',
+    },
+  },
+  limited: {
+    name: 'Limited',
+    description: {
+      pl: 'Tej broni można użyć tylko jeden raz w trakcie całej bitwy.',
+      en: 'This weapon may only be used once per game.',
+    },
+  },
+  'lock-on': {
+    name: 'Lock-On',
+    description: {
+      pl: 'Ignoruje wszystkie ujemne modyfikatory do trafienia oraz premię z osłony (Cover).',
+      en: 'Ignores Cover and all negative modifiers to hit rolls.',
+    },
+  },
+  poison: {
+    name: 'Poison',
+    description: {
+      pl: 'Trafienia ignorują Regeneration, a cel musi przerzucić niemodyfikowane wyniki 6 w rzutach obronnych.',
+      en: 'Ignores Regeneration, and targets must re-roll unmodified Defense rolls of 6.',
+    },
+  },
+  protected: {
+    name: 'Protected',
+    description: {
+      pl: 'Przy otrzymywaniu trafień rzuć kością za każde — na 6+ trafienie zostaje zignorowane.',
+      en: 'Whenever this model takes a hit, roll one die: on a 6+ that hit is ignored.',
+    },
+  },
+  regeneration: {
+    name: 'Regeneration',
+    description: {
+      pl: 'Przy otrzymywaniu rany rzuć kością — na 5+ rana zostaje zignorowana.',
+      en: 'When taking a wound, roll one die: on a 5+ it is ignored.',
+    },
+  },
+  reliable: {
+    name: 'Reliable',
+    description: {
+      pl: 'Atakuje z Quality 2+ (zamiast własnego Quality modelu).',
+      en: 'Attacks with Quality 2+ (instead of the model’s own Quality).',
+    },
+  },
+  relentless: {
+    name: 'Relentless',
+    description: {
+      pl: 'Gdy wykonuje akcję Hold i strzela, niemodyfikowane wyniki 6 na trafienie zadają 1 dodatkowe trafienie.',
+      en: 'When using Hold actions and shooting, unmodified hit rolls of 6 deal 1 extra hit.',
+    },
+  },
+  rending: {
+    name: 'Rending',
+    description: {
+      pl: 'Ignoruje Regeneration, a niemodyfikowane wyniki 6 na trafienie otrzymują AP(4).',
+      en: 'Ignores Regeneration, and unmodified hit rolls of 6 count as having AP(4).',
+    },
+  },
+  scout: {
+    name: 'Scout',
+    description: {
+      pl: 'Rozstawiany po wszystkich innych jednostkach; może zostać ustawiony do 12" przed strefą rozstawienia.',
+      en: 'Deployed after all other units; may be placed up to 12" outside the deployment zone.',
+    },
+  },
+  shred: {
+    name: 'Shred',
+    description: {
+      pl: 'Niemodyfikowane wyniki 1 w rzutach obronnych celu zadają 1 dodatkową ranę (łącznie 2 rany).',
+      en: 'On unmodified Defense rolls of 1, the target takes 1 extra wound.',
+    },
+  },
+  sniper: {
+    name: 'Sniper',
+    description: {
+      pl: 'Strzela z Quality 2+ i pozwala wskazać konkretny model w atakowanym oddziale (ignoruje Cover).',
+      en: 'Shoots at Quality 2+ and may pick any individual model in the target unit.',
+    },
+  },
+  'spell amplifier': {
+    name: 'Spell Amplifier',
+    description: {
+      pl: 'Wzmacnia rzucanie zaklęć przez Castera (dodatkowa premia do testów rzucania czarów).',
+      en: 'Enhances spellcasting rolls for a Caster model.',
+    },
+  },
+  'spell resistance': {
+    name: 'Spell Resistance',
+    description: {
+      pl: 'Zapewnia odporność na wrogie zaklęcia (utrudnia lub redukuje efekty czarów wymierzonych w ten oddział).',
+      en: 'Grants resistance against enemy spells targeting this unit.',
+    },
+  },
+  stealth: {
+    name: 'Stealth',
+    description: {
+      pl: 'Wrogowie strzelający z odległości powyżej 9" otrzymują -1 do rzutów na trafienie.',
+      en: 'Enemies shooting from over 9" away get -1 to hit rolls.',
+    },
+  },
+  strider: {
+    name: 'Strider',
+    description: {
+      pl: 'Ignoruje efekty trudnego terenu (Difficult Terrain) podczas poruszania się.',
+      en: 'May ignore the effects of Difficult Terrain when moving.',
+    },
+  },
+  surge: {
+    name: 'Surge',
+    description: {
+      pl: 'Niemodyfikowane wyniki 6 na trafienie zadają 1 dodatkowe trafienie.',
+      en: 'Unmodified hit rolls of 6 deal 1 extra hit.',
+    },
+  },
+  takedown: {
+    name: 'Takedown',
+    description: {
+      pl: 'Pozwala wycelować w konkretny pojedynczy model w oddziale wroga (np. Bohatera lub broń specjalną), rozpatrywany jak unit [1].',
+      en: 'May pick one specific model in the target unit as its target, resolved as if it were a unit of [1].',
+    },
+  },
+  teleport: {
+    name: 'Teleport',
+    description: {
+      pl: 'Raz na aktywację (przed atakiem) jednostka może przeteleportować się do 6" w dowolne miejsce (ignorując teren i modele).',
+      en: 'Once per activation before attacking, place this unit anywhere within 6" (ignoring terrain and models).',
+    },
+  },
+  thrust: {
+    name: 'Thrust',
+    description: {
+      pl: 'Podczas szarży (Charge) otrzymuje +1 do rzutów na trafienie oraz AP(+1) w walce wręcz.',
+      en: 'Gets +1 to hit rolls and AP(+1) in melee when charging.',
+    },
+  },
+  tough: {
+    name: 'Tough({X})',
+    description: {
+      pl: 'Model musi otrzymać {X} ran, zanim zostanie usunięty jako zniszczony.',
+      en: 'This model must take {X} wounds before being killed.',
+    },
+  },
+  transport: {
+    name: 'Transport({X})',
+    description: {
+      pl: 'Może przewozić do {X} modeli sojuszniczych (pasażerowie mogą zacząć w środku i wysiadać w promieniu 6"). Jeśli zostanie zniszczony, pasażerowie wysiadają w 6", zdają test Dangerous Terrain i są Shaken.',
+      en: 'May transport up to {X} friendly models (may start embarked and disembark within 6"). If destroyed, passengers deploy within 6", take Dangerous Terrain tests, and become Shaken.',
+    },
+  },
+  'unique hero': {
+    name: 'Unique Hero',
+    description: {
+      pl: 'Liczy się jako Hero i można wziąć maksymalnie 1 taki model w całej armii.',
+      en: 'Counts as having Hero, and this model may only be taken once per army.',
+    },
+  },
+  unstoppable: {
+    name: 'Unstoppable',
+    description: {
+      pl: 'Broń ignoruje Regeneration oraz wszystkie ujemne modyfikatory niepochodzące z własnych zasad specjalnych modelu.',
+      en: 'Ignores Regeneration, and ignores all negative modifiers which are not from this model’s special rules.',
+    },
+  },
+
+  // --- BLESSED SISTERS v3.6.1 (z załączonego oficjalnego PDF-a, str. 3) ---
+  devout: {
+    name: 'Devout',
+    description: {
+      pl: 'Gdy strzela lub szarżuje w najbliższy legalny cel, niemodyfikowana 6 na trafienie zadaje 1 dodatkowe trafienie (tylko oryginalne trafienie liczy się jako 6 dla zasad specjalnych).',
+      en: 'When shooting/charging the closest valid target, unmodified hit rolls of 6 deal 1 extra hit (only the original hit counts as a 6 for special rules).',
+    },
+  },
+  'enhanced devout': {
+    name: 'Enhanced Devout',
+    description: {
+      pl: 'Zasada Devout działa zawsze przy niemodyfikowanej 6 na trafienie (niezależnie od tego, czy cel jest najbliższy).',
+      en: 'Devout triggers on all unmodified hit rolls of 6 (instead of only against the closest valid target).',
+    },
+  },
+  'bravery buff': {
+    name: 'Bravery Buff',
+    description: {
+      pl: 'Raz na aktywację (przed atakiem) wybierz sojuszniczy unit w 12" — dostaje +1 do następnego testu morale.',
+      en: 'Once per activation before attacking, pick one friendly unit within 12" to get +1 to Morale Test rolls once.',
+    },
+  },
+  brutal: {
+    name: 'Brutal',
+    description: {
+      pl: 'Gdy strzela lub szarżuje w najbliższy legalny cel, niemodyfikowana 6 na trafienie zadaje 1 dodatkowe trafienie.',
+      en: 'When shooting/charging the closest valid target, unmodified hit rolls of 6 deal 1 extra hit.',
+    },
+  },
+  'enhanced brutal': {
+    name: 'Enhanced Brutal',
+    description: {
+      pl: 'Zasada Brutal działa zawsze przy niemodyfikowanej 6 na trafienie (nie tylko przeciw najbliższemu celowi).',
+      en: 'Brutal triggers on all unmodified hit rolls of 6 (instead of only against the closest valid target).',
+    },
+  },
+  'guarded buff': {
+    name: 'Guarded Buff',
+    description: {
+      pl: 'Raz na aktywację (przed atakiem) wybierz sojuszniczy unit w 12" — otrzymuje raz zasadę Guarded (+1 Defense dopóki się nie ruszy).',
+      en: 'Once per activation before attacking, pick one friendly unit within 12" to gain Guarded once.',
+    },
+  },
+  'increased shooting range': {
+    name: 'Increased Shooting Range',
+    description: {
+      pl: 'Model otrzymuje +6" zasięgu dla swoich broni podczas strzelania.',
+      en: 'This model gets +6" range on its weapons when shooting.',
+    },
+  },
+  'piercing charge': {
+    name: 'Piercing Charge',
+    description: {
+      pl: 'Podczas szarży (Charge) bronie tego modelu otrzymują AP(+1).',
+      en: 'This model gets AP(+1) on its weapons when charging.',
+    },
+  },
+  'piercing marksman': {
+    name: 'Piercing Marksman',
+    description: {
+      pl: 'Podczas strzelania do wrogów oddalonych o ponad 9" bronie modelu otrzymują AP(+1).',
+      en: 'When shooting at enemies over 9" away, this model’s weapons get AP(+1).',
+    },
+  },
+  'precision fighter buff': {
+    name: 'Precision Fighter Buff',
+    description: {
+      pl: 'Raz na aktywację (przed atakiem) wybierz sojuszniczy unit w 12" — otrzymuje +1 do trafienia w walce wręcz raz.',
+      en: 'Once per activation before attacking, pick one friendly unit within 12" to get +1 to hit rolls in melee once.',
+    },
+  },
+  'precision shooter buff': {
+    name: 'Precision Shooter Buff',
+    description: {
+      pl: 'Raz na aktywację (przed atakiem) wybierz sojuszniczy unit w 12" — otrzymuje +1 do trafienia przy strzelaniu raz.',
+      en: 'Once per activation before attacking, pick one friendly unit within 12" to get +1 to hit rolls when shooting once.',
+    },
+  },
+  'precision target': {
+    name: 'Precision Target({X})',
+    description: {
+      pl: 'Raz na grę (przed atakiem) oznacz {X} wrogich unitów w 18" i linii widzenia — sojusznicy mają +1 do trafienia przeciwko nim.',
+      en: 'Once per game before attacking, mark {X} enemy units within 18" in LOS; friendly units get +1 to hit against them.',
+    },
+  },
+  purge: {
+    name: 'Purge',
+    description: {
+      pl: 'Podczas atakowania jednostek, które są Shaken lub Fatigued, ta broń otrzymuje AP(+2).',
+      en: 'When attacking units that are Shaken or Fatigued, this weapon gets AP(+2).',
+    },
+  },
+  'spell conduit': {
+    name: 'Spell Conduit',
+    description: {
+      pl: 'Sojuszniczy Casterzy w 12" mogą rzucać czary z pozycji tego modelu z premią +1 do testu (jeśli unit nie jest Shaken).',
+      en: 'Friendly Casters within 12" may cast spells from this model’s position with +1 to casting rolls (if not Shaken).',
+    },
+  },
+  'spell drain': {
+    name: 'Spell Drain',
+    description: {
+      pl: 'Raz na aktywację (przed atakiem) wybierz wrogi model w 18" i LOS — musi zdać test morale albo traci 2 tokeny zaklęć.',
+      en: 'Once per activation before attacking, pick an enemy within 18" in LOS; it must take a Morale Test or lose 2 spell tokens.',
+    },
+  },
+  'bravery aura': {
+    name: 'Bravery Aura',
+    description: {
+      pl: 'Ten model i jego oddział otrzymują +1 do testów morale.',
+      en: 'This model and its unit get +1 to Morale Test rolls.',
+    },
+  },
+  'enhanced devout aura': {
+    name: 'Enhanced Devout Aura',
+    description: {
+      pl: 'Ten model i jego oddział otrzymują zasadę Enhanced Devout.',
+      en: 'This model and its unit get Enhanced Devout.',
+    },
+  },
+  'fast aura': {
+    name: 'Fast Aura',
+    description: {
+      pl: 'Ten model i jego oddział poruszają się o +2" przy Advance oraz +4" przy Rush/Charge.',
+      en: 'This model and its unit move +2" when using Advance and +4" when using Rush/Charge.',
+    },
+  },
+  'fortified aura': {
+    name: 'Fortified Aura',
+    description: {
+      pl: 'Ten model i jego oddział otrzymują zasadę Fortified (przyjmowane AP niższe o 1).',
+      en: 'This model and its unit get Fortified (incoming AP reduced by 1).',
+    },
+  },
+  'increased shooting range aura': {
+    name: 'Increased Shooting Range Aura',
+    description: {
+      pl: 'Ten model i jego oddział otrzymują +6" zasięgu przy strzelaniu.',
+      en: 'This model and its unit get +6" range on weapons when shooting.',
+    },
+  },
+  'piercing marksman aura': {
+    name: 'Piercing Marksman Aura',
+    description: {
+      pl: 'Ten model i jego oddział otrzymują zasadę Piercing Marksman (+1 AP przy strzale ponad 9").',
+      en: 'This model and its unit get Piercing Marksman (+1 AP when shooting over 9").',
+    },
+  },
+  'regeneration aura': {
+    name: 'Regeneration Aura',
+    description: {
+      pl: 'Ten model i jego oddział otrzymują zasadę Regeneration (ignorowanie rany na 5+).',
+      en: 'This model and its unit get Regeneration (ignore wounds on 5+).',
+    },
+  },
+  'shred in melee aura': {
+    name: 'Shred in Melee Aura',
+    description: {
+      pl: 'Ten model i jego oddział otrzymują zasadę Shred na broniach w walce wręcz.',
+      en: 'This model and its unit get Shred on their weapons in melee.',
+    },
+  },
+
+  // --- HUMAN INQUISITION (zweryfikowana zasada z zapytania użytkownika) ---
+  'inquisitorial agent': {
+    name: 'Inquisitorial Agent',
+    description: {
+      pl: 'Raz na grę (jeśli wszystkie modele w oddziale mają tę zasadę) unit może aktywować się ponownie w tej samej rundzie (zdejmuje Fatigued). Maks. 1/3 takich unitów armii (w górę) na rundę.',
+      en: 'Once per game, if all models in this unit have this rule, it may activate again in the same round (stops being Fatigued). Max 1/3 of starting units with this rule (rounded up) per round.',
+    },
+  },
+};
+function lookupRuleDescription(
+  rawToken        ,
+  lang           = 'pl',
+)                         {
+  const withoutMultiplier = rawToken.trim().replace(/^\d+x\s+/i, '');
+  if (!withoutMultiplier) {
+    return null;
+  }
+
+  const paramMatch = withoutMultiplier.match(/^(.+?)\(([^)]+)\)$/);
+  const baseName = (paramMatch ? paramMatch[1] : withoutMultiplier).trim().toLowerCase();
+  const paramVal = paramMatch ? paramMatch[2].trim() : null;
+
+  const entry = RULES_GLOSSARY[baseName];
+  if (!entry) {
+    return null;
+  }
+
+  const xValue = paramVal ?? 'X';
+  const title = entry.name.replace(/\{X\}/g, xValue);
+  const description = entry.description[lang].replace(/\{X\}/g, xValue);
+
+  return { title, description };
+}
+function splitTopLevelCommaList(text        )           {
+  const items           = [];
+  let current = '';
+  let depth = 0;
+
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (ch === '(') {
+      depth += 1;
+      current += ch;
+    } else if (ch === ')') {
+      depth = Math.max(0, depth - 1);
+      current += ch;
+    } else if (ch === ',' && depth === 0) {
+      if (current.trim()) {
+        items.push(current.trim());
+      }
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+
+  if (current.trim()) {
+    items.push(current.trim());
+  }
+
+  return items;
+}
+
+// --- missions.ts ---
+function makeSeizeCard(code        , objectiveNumber        )                        {
+  return {
+    code,
+    title: `SEIZE ${objectiveNumber}`,
+    condition: {
+      pl: `Kontroluj znacznik nr ${objectiveNumber}.`,
+      en: `Control objective ${objectiveNumber}.`,
+    },
+    options: [{ label: { pl: '1 VP', en: '1 VP' }, vp: 1 }],
+    category: 'seize',
+    objectiveNumber,
+    aiDirective: {
+      pl: `Priorytet misji: przejmij Znacznik #${objectiveNumber}.`,
+      en: `Mission priority: seize Objective #${objectiveNumber}.`,
+    },
+  };
+}
+
+function makeHoldCard(code        , objectiveNumber        )                        {
+  return {
+    code,
+    title: `HOLD ${objectiveNumber}`,
+    condition: {
+      pl: `Kontroluj znacznik nr ${objectiveNumber} na początku i na końcu tej samej rundy.`,
+      en: `Control objective ${objectiveNumber} at the beginning and end of the same round.`,
+    },
+    options: [{ label: { pl: '2 VP', en: '2 VP' }, vp: 2 }],
+    category: 'hold',
+    objectiveNumber,
+    aiDirective: {
+      pl: `Priorytet misji: utrzymaj / odbij Znacznik #${objectiveNumber} (2 VP).`,
+      en: `Mission priority: hold or contest Objective #${objectiveNumber} (2 VP).`,
+    },
+  };
+}
+const MISSION_CARDS_DECK                                   = [
+  // 11-16: Seize 1-6
+  makeSeizeCard('11', 1),
+  makeSeizeCard('12', 2),
+  makeSeizeCard('13', 3),
+  makeSeizeCard('14', 4),
+  makeSeizeCard('15', 5),
+  makeSeizeCard('16', 6),
+  // 21-26: Seize 1-6 (second set in 36-card deck)
+  makeSeizeCard('21', 1),
+  makeSeizeCard('22', 2),
+  makeSeizeCard('23', 3),
+  makeSeizeCard('24', 4),
+  makeSeizeCard('25', 5),
+  makeSeizeCard('26', 6),
+  // 31-36: Hold 1-6
+  makeHoldCard('31', 1),
+  makeHoldCard('32', 2),
+  makeHoldCard('33', 3),
+  makeHoldCard('34', 4),
+  makeHoldCard('35', 5),
+  makeHoldCard('36', 6),
+  // 41-46: Positional & Objective
+  {
+    code: '41',
+    title: 'MOVE OUT',
+    condition: {
+      pl: 'Brak własnych jednostek w swojej strefie rozstawienia.',
+      en: 'Have no friendly units within your deployment zone.',
+    },
+    options: [{ label: { pl: '1 VP', en: '1 VP' }, vp: 1 }],
+    category: 'position',
+    aiDirective: {
+      pl: 'Misja MOVE OUT: jednostki AI nadal w swojej strefie rozstawienia priorytetowo wychodzą do przodu.',
+      en: 'MOVE OUT: AI units still inside their deployment zone prioritize advancing out of it.',
+    },
+  },
+  {
+    code: '42',
+    title: 'INFILTRATE',
+    condition: {
+      pl: '≥1 własny unit w strefie rozstawienia wroga (1 VP) / ≥3 unity (2 VP).',
+      en: '≥1 friendly unit in enemy deployment zone (1 VP) / ≥3 units (2 VP).',
+    },
+    options: [
+      { label: { pl: '1 VP (≥1)', en: '1 VP (≥1)' }, vp: 1 },
+      { label: { pl: '2 VP (≥3)', en: '2 VP (≥3)' }, vp: 2 },
+    ],
+    category: 'position',
+    aiDirective: {
+      pl: 'Misja INFILTRATE: Flankownicy i jednostki Fast/Flying prą w stronę strefy rozstawienia graczy.',
+      en: 'INFILTRATE: Flankers and Fast/Flying units push toward the players’ deployment zone.',
+    },
+  },
+  {
+    code: '43',
+    title: 'KEEP AT BAY',
+    condition: {
+      pl: '≥3 własne unity we własnej strefie rozstawienia i brak wrogów w tej strefie (nie punktowane w R1).',
+      en: '≥3 friendly units in your deployment zone whilst no enemy units are inside (cannot be scored R1).',
+    },
+    options: [{ label: { pl: '1 VP', en: '1 VP' }, vp: 1 }],
+    category: 'position',
+    aiDirective: {
+      pl: 'Misja KEEP AT BAY: jeśli gracz zbliża się do strefy rozstawienia AI, priorytetowo go wypchnij/zniszcz.',
+      en: 'KEEP AT BAY: prioritize pushing back or destroying enemies approaching the AI deployment zone.',
+    },
+  },
+  {
+    code: '44',
+    title: 'CHANGING PRIORITY',
+    condition: {
+      pl: 'Kontroluj wylosowany (D6) znacznik (1 VP) / po odebraniu go wrogowi w tej rundzie (2 VP).',
+      en: 'Control the rolled (D6) objective (1 VP) / after it was controlled by the enemy at start of round (2 VP).',
+    },
+    options: [
+      { label: { pl: '1 VP', en: '1 VP' }, vp: 1 },
+      { label: { pl: '2 VP (odbity)', en: '2 VP (stolen)' }, vp: 2 },
+    ],
+    category: 'seize',
+    aiDirective: {
+      pl: 'Priorytet misji: przejmij wylosowany znacznik CHANGING PRIORITY.',
+      en: 'Mission priority: seize the rolled CHANGING PRIORITY objective.',
+    },
+  },
+  {
+    code: '45',
+    title: 'TACTICAL PRECISION',
+    condition: {
+      pl: 'Kontroluj dowolne 3 znaczniki.',
+      en: 'Control any three objectives.',
+    },
+    options: [{ label: { pl: '2 VP', en: '2 VP' }, vp: 2 }],
+    category: 'seize',
+    aiDirective: {
+      pl: 'Misja TACTICAL PRECISION: rozprosz siły po strefach, aby kontrolować 3 różne znaczniki.',
+      en: 'TACTICAL PRECISION: spread forces across zones to control 3 different objectives.',
+    },
+  },
+  {
+    code: '46',
+    title: 'TACTICAL PERFECTION',
+    condition: {
+      pl: 'Kontroluj wszystkie znaczniki.',
+      en: 'Control all objectives.',
+    },
+    options: [{ label: { pl: '5 VP', en: '5 VP' }, vp: 5 }],
+    category: 'seize',
+    aiDirective: {
+      pl: 'Misja TACTICAL PERFECTION: parcie na każdy niekontrolowany znacznik na stole.',
+      en: 'TACTICAL PERFECTION: push onto every uncontrolled objective on the table.',
+    },
+  },
+  // 51-56: Combat & Utility
+  {
+    code: '51',
+    title: 'FIRE AT WILL',
+    condition: {
+      pl: 'Zniszcz 1 unit wroga strzelaniem (1 VP) / ≥3 unity strzelaniem (2 VP).',
+      en: 'Destroy 1 enemy unit by shooting (1 VP) / ≥3 units by shooting (2 VP).',
+    },
+    options: [
+      { label: { pl: '1 VP (1)', en: '1 VP (1)' }, vp: 1 },
+      { label: { pl: '2 VP (≥3)', en: '2 VP (≥3)' }, vp: 2 },
+    ],
+    category: 'combat',
+    aiDirective: {
+      pl: 'Misja FIRE AT WILL: preferuj strzelanie (Advance/Hold + Shoot) i dobijaj osłabione oddziały.',
+      en: 'FIRE AT WILL: prefer shooting (Advance/Hold + Shoot) and finish off weakened enemy units.',
+    },
+  },
+  {
+    code: '52',
+    title: 'IN THE TRENCHES',
+    condition: {
+      pl: 'Zniszcz 1 unit wroga w walce wręcz (1 VP) / ≥3 unity w walce wręcz (2 VP).',
+      en: 'Destroy 1 enemy unit in melee (1 VP) / ≥3 units in melee (2 VP).',
+    },
+    options: [
+      { label: { pl: '1 VP (1)', en: '1 VP (1)' }, vp: 1 },
+      { label: { pl: '2 VP (≥3)', en: '2 VP (≥3)' }, vp: 2 },
+    ],
+    category: 'combat',
+    aiDirective: {
+      pl: 'Misja IN THE TRENCHES: jeśli szarża jest możliwa, preferuj Charge nad strzelaniem.',
+      en: 'IN THE TRENCHES: when a charge is possible, prefer Charge over shooting.',
+    },
+  },
+  {
+    code: '53',
+    title: 'LAY THEM LOW',
+    condition: {
+      pl: 'Zniszcz 1 unit (1 VP) / ≥3 unity (2 VP) / ≥6 unitów (5 VP).',
+      en: 'Destroy 1 enemy unit (1 VP) / ≥3 units (2 VP) / ≥6 units (5 VP).',
+    },
+    options: [
+      { label: { pl: '1 VP (1)', en: '1 VP (1)' }, vp: 1 },
+      { label: { pl: '2 VP (≥3)', en: '2 VP (≥3)' }, vp: 2 },
+      { label: { pl: '5 VP (≥6)', en: '5 VP (≥6)' }, vp: 5 },
+    ],
+    category: 'combat',
+    aiDirective: {
+      pl: 'Misja LAY THEM LOW: skup ogień na osłabionych lub łatwych do wyeliminowania jednostkach.',
+      en: 'LAY THEM LOW: focus fire on weakened or easily eliminated enemy units.',
+    },
+  },
+  {
+    code: '54',
+    title: 'OUTMANEUVER',
+    condition: {
+      pl: 'Brak wrogich jednostek w promieniu 6" od środka stołu (1 VP) / w promieniu 12" (2 VP).',
+      en: 'No enemy units within 6" of the table centre (1 VP) / within 12" (2 VP).',
+    },
+    options: [
+      { label: { pl: '1 VP (6")', en: '1 VP (6")' }, vp: 1 },
+      { label: { pl: '2 VP (12")', en: '2 VP (12")' }, vp: 2 },
+    ],
+    category: 'position',
+    aiDirective: {
+      pl: 'Misja OUTMANEUVER: priorytetowo eliminuj jednostki graczy znajdujące się w centrum stołu.',
+      en: 'OUTMANEUVER: prioritize clearing player units near the center of the table.',
+    },
+    aiTargetOverride: {
+      pl: 'Jednostka gracza najbliżej środka stołu (w promieniu 12").',
+      en: 'Player unit closest to the table center (within 12").',
+    },
+  },
+  {
+    code: '55',
+    title: 'INTIMIDATE',
+    condition: {
+      pl: '1 unit wroga nie zdaje testu morale (1 VP) / ≥3 unity (2 VP).',
+      en: '1 enemy unit fails a morale test (1 VP) / ≥3 units fail morale (2 VP).',
+    },
+    options: [
+      { label: { pl: '1 VP (1)', en: '1 VP (1)' }, vp: 1 },
+      { label: { pl: '2 VP (≥3)', en: '2 VP (≥3)' }, vp: 2 },
+    ],
+    category: 'combat',
+    aiDirective: {
+      pl: 'Misja INTIMIDATE: atakuj oddziały bliskie połowy stanów osobowych, aby wymusić test morale.',
+      en: 'INTIMIDATE: target units close to half-strength to force morale tests.',
+    },
+  },
+  {
+    code: '56',
+    title: 'ATTUNEMENT',
+    condition: {
+      pl: 'Rzuć pomyślnie 1 zaklęcie (1 VP) / ≥3 zaklęcia (2 VP).',
+      en: 'Successfully cast 1 spell (1 VP) / ≥3 spells (2 VP).',
+    },
+    options: [
+      { label: { pl: '1 VP (1)', en: '1 VP (1)' }, vp: 1 },
+      { label: { pl: '2 VP (≥3)', en: '2 VP (≥3)' }, vp: 2 },
+    ],
+    category: 'combat',
+    aiDirective: {
+      pl: 'Misja ATTUNEMENT: jednostki z Casterem zawsze szukają zasięgu do rzucenia zaklęcia.',
+      en: 'ATTUNEMENT: Caster units always move into range to cast a valid spell.',
+    },
+  },
+  // 61-66: Assassination & Priority Targets
+  {
+    code: '61',
+    title: 'DECAPITATE',
+    condition: {
+      pl: 'W tej lub poprzedniej rundzie zniszcz najdroższego Bohatera (Hero) wroga.',
+      en: 'In this or any previous round, destroy the enemy Hero with the highest cost.',
+    },
+    options: [{ label: { pl: '2 VP', en: '2 VP' }, vp: 2 }],
+    category: 'assassinate',
+    aiDirective: {
+      pl: 'Misja DECAPITATE: priorytet celu — najdroższy Bohater (Hero) graczy!',
+      en: 'DECAPITATE: priority target — highest-cost player Hero!',
+    },
+    aiTargetOverride: {
+      pl: 'Najdroższy Bohater (Hero) graczy w zasięgu.',
+      en: 'Highest-cost player Hero in range.',
+    },
+  },
+  {
+    code: '62',
+    title: 'PURITY',
+    condition: {
+      pl: 'Zniszcz 1 wrogi model z zasadą Caster.',
+      en: 'Destroy 1 enemy model with the Caster rule.',
+    },
+    options: [{ label: { pl: '1 VP', en: '1 VP' }, vp: 1 }],
+    category: 'assassinate',
+    aiDirective: {
+      pl: 'Misja PURITY: priorytet celu — wrogi Caster!',
+      en: 'PURITY: priority target — enemy Caster!',
+    },
+    aiTargetOverride: {
+      pl: 'Model gracza z zasadą Caster w zasięgu.',
+      en: 'Player model with Caster in range.',
+    },
+  },
+  {
+    code: '63',
+    title: 'BRING THEM DOWN',
+    condition: {
+      pl: 'Zniszcz 1 wrogi unit z zasadą Flying.',
+      en: 'Destroy 1 enemy unit with the Flying rule.',
+    },
+    options: [{ label: { pl: '1 VP', en: '1 VP' }, vp: 1 }],
+    category: 'assassinate',
+    aiDirective: {
+      pl: 'Misja BRING THEM DOWN: priorytet celu — wroga jednostka z Flying!',
+      en: 'BRING THEM DOWN: priority target — enemy Flying unit!',
+    },
+    aiTargetOverride: {
+      pl: 'Jednostka gracza z zasadą Flying w zasięgu.',
+      en: 'Player unit with Flying in range.',
+    },
+  },
+  {
+    code: '64',
+    title: 'ASSASSINATE',
+    condition: {
+      pl: 'Zniszcz 1 wrogiego Bohatera (1 VP) / ≥2 Bohaterów (2 VP).',
+      en: 'Destroy 1 enemy Hero (1 VP) / ≥2 enemy Heroes (2 VP).',
+    },
+    options: [
+      { label: { pl: '1 VP (1 Hero)', en: '1 VP (1 Hero)' }, vp: 1 },
+      { label: { pl: '2 VP (≥2)', en: '2 VP (≥2)' }, vp: 2 },
+    ],
+    category: 'assassinate',
+    aiDirective: {
+      pl: 'Misja ASSASSINATE: priorytet celu — wrogi Bohater (Hero)!',
+      en: 'ASSASSINATE: priority target — enemy Hero!',
+    },
+    aiTargetOverride: {
+      pl: 'Model gracza z zasadą Hero w zasięgu.',
+      en: 'Player model with Hero in range.',
+    },
+  },
+  {
+    code: '65',
+    title: 'GIANT SLAYER',
+    condition: {
+      pl: 'Zniszcz 1 model z Tough(9)+ (1 VP) / z Tough(18)+ (2 VP).',
+      en: 'Destroy 1 enemy model with Tough(9)+ (1 VP) / Tough(18)+ (2 VP).',
+    },
+    options: [
+      { label: { pl: '1 VP (Tough 9+)', en: '1 VP (Tough 9+)' }, vp: 1 },
+      { label: { pl: '2 VP (Tough 18+)', en: '2 VP (Tough 18+)' }, vp: 2 },
+    ],
+    category: 'assassinate',
+    aiDirective: {
+      pl: 'Misja GIANT SLAYER: priorytet celu — model z Tough(9)+!',
+      en: 'GIANT SLAYER: priority target — model with Tough(9)+!',
+    },
+    aiTargetOverride: {
+      pl: 'Model gracza z Tough(9)+ w zasięgu.',
+      en: 'Player model with Tough(9)+ in range.',
+    },
+  },
+  {
+    code: '66',
+    title: 'SHOW NO MERCY',
+    condition: {
+      pl: 'Wygraj walkę wręcz różnicą ≥3 ran (1 VP) / różnicą ≥6 ran (2 VP).',
+      en: 'Win a melee by 3+ wounds (1 VP) / by 6+ wounds (2 VP).',
+    },
+    options: [
+      { label: { pl: '1 VP (3+ ran)', en: '1 VP (3+ wounds)' }, vp: 1 },
+      { label: { pl: '2 VP (6+ ran)', en: '2 VP (6+ wounds)' }, vp: 2 },
+    ],
+    category: 'combat',
+    aiDirective: {
+      pl: 'Misja SHOW NO MERCY: jednostki melee szarżują w słabsze/mniejsze oddziały, by wygrać dużą przewagą ran.',
+      en: 'SHOW NO MERCY: melee units charge weaker/smaller squads to win melee by a wide margin.',
+    },
+  },
+];
+
+function shuffleCards(cards                                  , rng     )                          {
+  const copy = [...cards];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const raw = rng();
+    const clamped = Number.isFinite(raw) ? Math.min(Math.max(raw, 0), 0.999999999) : 0;
+    const j = Math.floor(clamped * (i + 1));
+    const tmp = copy[i];
+    copy[i] = copy[j];
+    copy[j] = tmp;
+  }
+  return copy;
+}
+
+function rollD6(rng     )         {
+  const raw = rng();
+  const clamped = Number.isFinite(raw) ? Math.min(Math.max(raw, 0), 0.999999999) : 0;
+  return Math.floor(clamped * 6) + 1;
+}
+
+function activateCard(card                       , rng     )                    {
+  if (card.code === '44') {
+    return { card, rolledObjective: rollD6(rng) };
+  }
+  return { card };
+}
+function createInitialMissionState(
+  enabled = true,
+  challengeBonusesEnabled = false,
+)                   {
+  return {
+    enabled,
+    challengeBonusesEnabled,
+    deck: [],
+    active: [],
+    discard: [],
+    playerVp: 0,
+    aiVp: 0,
+  };
+}
+function startMissionDeck(
+  missionState                  ,
+  rng      = Math.random,
+)                   {
+  if (!missionState.enabled) {
+    return {
+      ...missionState,
+      deck: [],
+      active: [],
+      discard: [],
+      playerVp: 0,
+      aiVp: 0,
+    };
+  }
+
+  const shuffled = shuffleCards(MISSION_CARDS_DECK, rng);
+  return drawUpToThree(
+    {
+      ...missionState,
+      deck: shuffled,
+      active: [],
+      discard: [],
+      playerVp: 0,
+      aiVp: 0,
+    },
+    rng,
+  );
+}
+function drawUpToThree(
+  missionState                  ,
+  rng      = Math.random,
+)                   {
+  if (!missionState.enabled) {
+    return missionState;
+  }
+
+  let deck = [...missionState.deck];
+  const active = [...missionState.active];
+  let discard = [...missionState.discard];
+
+  while (active.length < 3) {
+    if (deck.length === 0) {
+      if (discard.length === 0) {
+        break;
+      }
+      deck = shuffleCards(discard, rng);
+      discard = [];
+    }
+    const nextCard = deck.shift();
+    if (!nextCard) {
+      break;
+    }
+    active.push(activateCard(nextCard, rng));
+  }
+
+  return {
+    ...missionState,
+    deck,
+    active,
+    discard,
+  };
+}
+function scoreMissionCard(
+  missionState                  ,
+  cardCode        ,
+  winner                 ,
+  vp        ,
+)                   {
+  const index = missionState.active.findIndex((item) => item.card.code === cardCode);
+  if (index === -1) {
+    return missionState;
+  }
+
+  const [scored] = missionState.active.slice(index, index + 1);
+  const nextActive = missionState.active.filter((_, idx) => idx !== index);
+
+  return {
+    ...missionState,
+    active: nextActive,
+    discard: [...missionState.discard, scored.card],
+    playerVp: winner === 'player' ? missionState.playerVp + vp : missionState.playerVp,
+    aiVp: winner === 'ai' ? missionState.aiVp + vp : missionState.aiVp,
+  };
+}
+function discardMissionCard(
+  missionState                  ,
+  cardCode        ,
+  autoRefill = false,
+  rng      = Math.random,
+)                   {
+  const index = missionState.active.findIndex((item) => item.card.code === cardCode);
+  if (index === -1) {
+    return missionState;
+  }
+
+  const [removed] = missionState.active.slice(index, index + 1);
+  const nextState                   = {
+    ...missionState,
+    active: missionState.active.filter((_, idx) => idx !== index),
+    discard: [...missionState.discard, removed.card],
+  };
+
+  return autoRefill ? drawUpToThree(nextState, rng) : nextState;
+}
+function adjustVp(
+  missionState                  ,
+  side                 ,
+  delta        ,
+)                   {
+  return {
+    ...missionState,
+    playerVp: side === 'player' ? Math.max(0, missionState.playerVp + delta) : missionState.playerVp,
+    aiVp: side === 'ai' ? Math.max(0, missionState.aiVp + delta) : missionState.aiVp,
+  };
+}
+
+// --- tactics.ts ---
+const ROUND_DOCTRINES                           = [
+  {
+    id: 'suppressive_fire',
+    title: { pl: 'Ostrzał Zaporowy', en: 'Suppressive Fire' },
+    effect: {
+      pl: 'Jednostki z bronią dystansową preferują Hold/Advance + Shoot zamiast Rush; priorytetowo ostrzeliwują oddziały graczy zbliżające się do znaczników.',
+      en: 'Ranged units prefer Hold/Advance + Shoot over Rush; prioritize shooting player units approaching objectives.',
+    },
+  },
+  {
+    id: 'all_out_assault',
+    title: { pl: 'Szturm Totalny', en: 'All-Out Assault' },
+    effect: {
+      pl: 'Wszystkie oddziały (poza snajperami) prą agresywnie do przodu — jeśli szarża jest w zasięgu, wybieraj Charge ponad ostrożne strzelanie.',
+      en: 'All units (except snipers) push aggressively forward — whenever a Charge is in reach, prefer Charge over cautious shooting.',
+    },
+  },
+  {
+    id: 'flanking_maneuver',
+    title: { pl: 'Oskrzydlenie', en: 'Flanking Maneuver' },
+    effect: {
+      pl: 'Jednostki na skrzydłach (Lewa/Prawa) celowo omijają środek stołu, naciskając na boczne znaczniki i tyły linii graczy.',
+      en: 'Units on the flanks (Left/Right) deliberately bypass the center, pressuring side objectives and player backlines.',
+    },
+  },
+  {
+    id: 'hold_the_line',
+    title: { pl: 'Obrona Pozycji', en: 'Hold the Line' },
+    effect: {
+      pl: 'Priorytetem jest osłona (Cover) i utrzymanie już zdobytych znaczników — unikaj wystawiania się na otwarty ogień bez potrzeby.',
+      en: 'Prioritize Cover and holding already seized objectives — avoid exposing units to open fire unnecessarily.',
+    },
+  },
+  {
+    id: 'headhunters',
+    title: { pl: 'Polowanie na Liderów', en: 'Headhunters' },
+    effect: {
+      pl: 'Cała armia AI skupia ogień na najgroźniejszym widocznym celu (Bohater, Caster lub najdroższy/najtwardszy model graczy w zasięgu).',
+      en: 'The entire AI army focuses fire on the highest-threat visible target (Hero, Caster, or toughest/most expensive player unit in range).',
+    },
+  },
+  {
+    id: 'tactical_reposition',
+    title: { pl: 'Taktyczne Przegrupowanie', en: 'Tactical Reposition' },
+    effect: {
+      pl: 'Jednostki aktywnie szukają nieobsadzonych korytarzy i niebronionych znaczników, rozciągając front graczy na całą szerokość stołu.',
+      en: 'Units actively seek open corridors and undefended objectives, stretching the players’ front across the entire table.',
+    },
+  },
+];
+function drawRoundDoctrine(rng      = Math.random)                {
+  const raw = rng();
+  const clamped = Number.isFinite(raw) ? Math.min(Math.max(raw, 0), 0.999999999) : 0;
+  return ROUND_DOCTRINES[Math.floor(clamped * ROUND_DOCTRINES.length)];
+}
+function extractCasterLevel(profiles               )                {
+  const combinedRules = profiles.map((p) => p.rules).join(', ');
+  const match = combinedRules.match(/\bCaster\((\d+)\)/i);
+  if (!match) return null;
+  const level = Number.parseInt(match[1], 10);
+  return Number.isFinite(level) && level > 0 ? level : null;
+}
+function hasAmbushRule(profiles               )          {
+  const combinedRules = profiles.map((p) => p.rules).join(', ');
+  return /\bAmbush\b/i.test(combinedRules);
+}
+function rollCasterSpell(
+  unitId        ,
+  casterLevel        ,
+  rng      = Math.random,
+)                   {
+  const raw = rng();
+  const clamped = Number.isFinite(raw) ? Math.min(Math.max(raw, 0), 0.999999999) : 0;
+  const d3 = Math.floor(clamped * 3) + 1;
+  return {
+    unitId,
+    casterLevel,
+    d3,
+    total: d3 + casterLevel,
+  };
+}
+const TACTICAL_ROLES                          = [
+  'objective',
+  'fire_support',
+  'assault',
+  'flanker',
+  'heavy',
+  'transport',
+];
+const ROLE_LABELS                               = {
+  fire_support: 'Wsparcie / Snajper',
+  assault: 'Szturmowiec (Melee)',
+  flanker: 'Flankownik (Mobilny)',
+  heavy: 'Ciężki / Taran',
+  objective: 'Zdobywca (Piechota)',
+  transport: 'Transport',
+};
+
+function getMaxWeaponRange(weaponsText        )         {
+  const matches = weaponsText.matchAll(/(\d+)"/g);
+  let maxRange = 0;
+  for (const m of matches) {
+    const val = Number.parseInt(m[1], 10);
+    if (Number.isFinite(val) && val > maxRange) {
+      maxRange = val;
+    }
+  }
+  return maxRange;
+}
+
+function getMaxToughValue(rulesText        )         {
+  const matches = rulesText.matchAll(/Tough\((\d+)\)/gi);
+  let maxTough = 0;
+  for (const m of matches) {
+    const val = Number.parseInt(m[1], 10);
+    if (Number.isFinite(val) && val > maxTough) {
+      maxTough = val;
+    }
+  }
+  return maxTough;
+}
+function extractTransportCapacity(profiles               )                {
+  const combinedRules = profiles.map((p) => p.rules).join(', ');
+  const match = combinedRules.match(/\bTransport\((\d+)\)/i);
+  if (!match) {
+    return null;
+  }
+  const capacity = Number.parseInt(match[1], 10);
+  return Number.isFinite(capacity) && capacity > 0 ? capacity : null;
+}
+function getTotalModelCount(unit                        )         {
+  return unit.profiles.reduce((sum, p) => sum + p.modelCount, 0);
+}
+function extractKeyTags(profiles               )           {
+  const combinedRules = profiles.map((p) => p.rules).join(', ');
+  const combinedWeapons = profiles.map((p) => p.weapons).join(', ');
+  const tags           = [];
+
+  const transportMatch = combinedRules.match(/\bTransport\((\d+)\)/i);
+  if (transportMatch) {
+    tags.push(`Transport(${transportMatch[1]})`);
+  }
+
+  const casterMatch = combinedRules.match(/\bCaster\((\d+)\)/i);
+  if (casterMatch) {
+    tags.push(`Caster(${casterMatch[1]})`);
+  }
+
+  const ruleChecks                                          = [
+    { regex: /\bAmbush\b/i, label: 'Ambush' },
+    { regex: /\bScout\b/i, label: 'Scout' },
+    { regex: /\bHero\b/i, label: 'Hero' },
+    { regex: /\bFlying\b/i, label: 'Flying' },
+    { regex: /\bFast\b/i, label: 'Fast' },
+    { regex: /\bTeleport\b/i, label: 'Teleport' },
+    { regex: /\bRelentless\b/i, label: 'Relentless' },
+    { regex: /\bStealth\b/i, label: 'Stealth' },
+  ];
+
+  for (const check of ruleChecks) {
+    if (check.regex.test(combinedRules)) {
+      tags.push(check.label);
+    }
+  }
+
+  if (/\bIndirect\b/i.test(combinedRules) || /\bIndirect\b/i.test(combinedWeapons)) {
+    tags.push('Indirect');
+  }
+
+  const maxTough = getMaxToughValue(combinedRules);
+  if (maxTough >= 6) {
+    tags.push(`Tough(${maxTough})`);
+  }
+
+  return tags;
+}
+function classifyUnitRole(profiles               )               {
+  const combinedRules = profiles.map((p) => p.rules).join(', ');
+  const combinedWeapons = profiles.map((p) => p.weapons).join(', ');
+  const maxRange = getMaxWeaponRange(combinedWeapons);
+  const maxTough = getMaxToughValue(combinedRules);
+
+  const hasTransport = extractTransportCapacity(profiles) !== null;
+  const hasIndirect = /\bIndirect\b/i.test(combinedRules) || /\bIndirect\b/i.test(combinedWeapons);
+  const hasRelentless = /\bRelentless\b/i.test(combinedRules);
+  const hasTakedown = /\bTakedown\b/i.test(combinedWeapons) || /\bSniper\b/i.test(combinedWeapons);
+  const hasFear = /\bFear\(/i.test(combinedRules);
+  const hasMobility = /\b(Fast|Flying|Scout|Teleport|Ambush)\b/i.test(combinedRules);
+  const hasMeleeRule = /\b(Furious|Piercing Charge|Impact\(|Bounding)\b/i.test(combinedRules);
+
+  if (hasTransport) {
+    return 'transport';
+  }
+  if (hasFear || maxTough >= 6) {
+    return 'heavy';
+  }
+  if (hasIndirect || hasTakedown || (hasRelentless && maxRange >= 18) || maxRange >= 30) {
+    return 'fire_support';
+  }
+  if (hasMobility) {
+    return 'flanker';
+  }
+  if (maxRange <= 12 || (hasMeleeRule && maxRange <= 18)) {
+    return 'assault';
+  }
+  return 'objective';
+}
+
+function formatMissionDirective(item                   , lang          )         {
+  if (item.card.code === '44' && item.rolledObjective) {
+    return lang === 'en'
+      ? `[44 CHANGING PRIORITY] Priority: Objective #${item.rolledObjective} (1 VP / 2 VP if stolen).`
+      : `[44 CHANGING PRIORITY] Priorytet: Znacznik #${item.rolledObjective} (1 VP / 2 VP za odbicie).`;
+  }
+  return `[${item.card.code} ${item.card.title}] ${item.card.aiDirective[lang]}`;
+}
+
+function buildWeaponAndRuleInsights(
+  unit      ,
+  lang          ,
+)   
+                             
+                             
+  {
+  const combinedRules = unit.profiles.map((p) => p.rules).join(', ');
+  const combinedWeapons = unit.profiles.map((p) => p.weapons).join(', ');
+
+  const targetPriorities           = [];
+  const specialReminders           = [];
+
+  if (/\bTakedown\b/i.test(combinedWeapons)) {
+    targetPriorities.push(
+      lang === 'en'
+        ? 'Takedown: target an enemy Hero, Caster, or highest-value model in the unit.'
+        : 'Takedown: celuj w Bohatera (Hero), Castera lub najcenniejszy model w oddziale.',
+    );
+  }
+  if (/\bDeadly\(/i.test(combinedWeapons) || /\bAP\([2-9]\)/i.test(combinedWeapons)) {
+    targetPriorities.push(
+      lang === 'en'
+        ? 'Deadly / high AP: target Tough models or units with the best Defense (D2+/D3+).'
+        : 'Deadly / wysokie AP: celuj w modele z Tough lub najlepszym Defense (D2+/D3+).',
+    );
+  }
+  if (/\bBlast\(/i.test(combinedWeapons)) {
+    targetPriorities.push(
+      lang === 'en'
+        ? 'Blast: prioritize the largest multi-model unit in range.'
+        : 'Blast: priorytetowo wybieraj najliczniejszy oddział w zasięgu.',
+    );
+  }
+  if (targetPriorities.length === 0) {
+    targetPriorities.push(
+      lang === 'en'
+        ? 'Standard: closest unactivated target in the open (if closest is in Cover and another valid target is in the open, target the open one).'
+        : 'Standard: najbliższy nieaktywowany cel poza osłoną (jeśli najbliższy jest w Cover, a inny na otwartym — wybierz ten na otwartym).',
+    );
+  }
+
+  if (/\bIndirect\b/i.test(combinedRules) || /\bIndirect\b/i.test(combinedWeapons)) {
+    specialReminders.push(
+      lang === 'en'
+        ? 'Indirect: if an enemy is in range, always Hold and shoot (ignores cover/LOS).'
+        : 'Indirect: jeśli wróg jest w zasięgu, wykonaj Hold i strzelaj (ignorujesz zasłony).',
+    );
+  }
+  if (/\bRelentless\b/i.test(combinedRules)) {
+    specialReminders.push(
+      lang === 'en'
+        ? 'Relentless: if an enemy is in range, Hold and shoot (extra hits on 6s).'
+        : 'Relentless: jeśli masz cel w zasięgu, wykonaj Hold i strzelaj (bonusowe trafienia na 6).',
+    );
+  }
+  if (/\bCaster\(/i.test(combinedRules)) {
+    specialReminders.push(
+      lang === 'en'
+        ? 'Caster: cast a spell after moving (roll D3+X for a random spell; if no valid target/tokens, cycle to the next).'
+        : 'Caster: po ruchu rzuć zaklęcie (rzuć D3+X dla losowego czaru z listy; jeśli brak celu/tokenów, przejdź do kolejnego).',
+    );
+  }
+  if (/\bAmbush\b/i.test(combinedRules)) {
+    specialReminders.push(
+      lang === 'en'
+        ? 'Ambush: if kept in reserve, deploy at the start of Round 2 onto a flank or behind player lines.'
+        : 'Ambush: jeśli unit był w rezerwie, wystaw go na początku 2. rundy na flankę lub za linią graczy.',
+    );
+  }
+  if (/\bScout\b/i.test(combinedRules)) {
+    specialReminders.push(
+      lang === 'en'
+        ? 'Scout: deploys after all other units, following AI deployment rules.'
+        : 'Scout: rozstawia się po wszystkich innych unitach (zgodnie z zasadami AI).',
+    );
+  }
+
+  return { targetPriorities, specialReminders };
+}
+
+function getPriorityObjectiveNumbers(state           )           {
+  if (!state.missions.enabled) {
+    return [];
+  }
+  const nums = new Set        ();
+  for (const item of state.missions.active) {
+    if (item.card.objectiveNumber !== undefined) {
+      nums.add(item.card.objectiveNumber);
+    }
+    if (item.card.code === '44' && item.rolledObjective !== undefined) {
+      nums.add(item.rolledObjective);
+    }
+  }
+  return Array.from(nums).sort((a, b) => a - b);
+}
+
+function formatObjectiveHint(objectiveNumbers          , lang          )         {
+  if (objectiveNumbers.length === 0) {
+    return '';
+  }
+  const list = objectiveNumbers.map((n) => `#${n}`).join(', ');
+  return lang === 'en'
+    ? ` (Mission priority: Objective ${list}!)`
+    : ` (Priorytet z kart: Znacznik ${list}!)`;
+}
+
+function getMissionMovementModifiers(
+  unit      ,
+  state           ,
+  lang          ,
+)           {
+  if (!state.missions.enabled || state.missions.active.length === 0) {
+    return [];
+  }
+
+  const codes = new Set(state.missions.active.map((item) => item.card.code));
+  const combinedRules = unit.profiles.map((p) => p.rules).join(', ');
+  const isMobile =
+    unit.role === 'flanker' || /\b(Fast|Flying|Scout|Teleport)\b/i.test(combinedRules);
+  const isCaster = /\bCaster\(/i.test(combinedRules);
+  const modifiers           = [];
+
+  if (codes.has('41')) {
+    modifiers.push(
+      lang === 'en'
+        ? '[MOVE OUT] If this unit is still inside the AI deployment zone, prioritize moving out of it.'
+        : '[MOVE OUT] Jeśli unit nadal stoi w strefie rozstawienia AI — priorytetowo z niej wyjdź (Advance/Rush do przodu).',
+    );
+  }
+
+  if (codes.has('42') && isMobile) {
+    modifiers.push(
+      lang === 'en'
+        ? '[INFILTRATE] Movement priority: push along the flank directly into the players’ deployment zone (1–2 VP).'
+        : '[INFILTRATE] Priorytet ruchu: przejdź flanką prosto w stronę strefy rozstawienia graczy (1–2 VP).',
+    );
+  }
+
+  if (codes.has('43') && state.round >= 2 && (unit.role === 'fire_support' || unit.role === 'objective')) {
+    modifiers.push(
+      lang === 'en'
+        ? '[KEEP AT BAY] If players are approaching the AI deployment zone, prioritize pushing them back/destroying them.'
+        : '[KEEP AT BAY] Jeśli gracze zbliżają się do strefy rozstawienia AI, priorytetowo ich wypchnij/zniszcz.',
+    );
+  }
+
+  if (codes.has('51') && (unit.role === 'fire_support' || unit.role === 'objective' || unit.role === 'heavy')) {
+    modifiers.push(
+      lang === 'en'
+        ? '[FIRE AT WILL] Prefer shooting actions (Advance/Hold + Shoot) and focus on finishing off weakened units.'
+        : '[FIRE AT WILL] Preferuj akcję ze strzelaniem (Advance/Hold + Shoot) i dobijaj osłabione oddziały.',
+    );
+  }
+
+  if ((codes.has('52') || codes.has('66')) && (unit.role === 'assault' || unit.role === 'heavy' || unit.role === 'flanker')) {
+    modifiers.push(
+      lang === 'en'
+        ? '[MELEE MISSION] When a Charge is within reach, prioritize Charge over shooting.'
+        : '[MISJA MELEE] Jeśli szarża jest w zasięgu — priorytetowo wykonaj Charge zamiast strzelania.',
+    );
+  }
+
+  if (codes.has('56') && isCaster) {
+    modifiers.push(
+      lang === 'en'
+        ? '[ATTUNEMENT] Priority: end movement within spell range (18"/24") to cast a valid spell.'
+        : '[ATTUNEMENT] Priorytet: zakończ ruch w zasięgu zaklęcia (18"/24"), aby rzucić czar.',
+    );
+  }
+
+  return modifiers;
+}
+
+function getVpPostureModifier(state           , lang          )                {
+  if (!state.missions.enabled || state.round < 2) {
+    return null;
+  }
+  const { aiVp, playerVp } = state.missions;
+  if (aiVp < playerVp) {
+    return lang === 'en'
+      ? `VP CHASE (AI trailing ${aiVp}:${playerVp}): Play aggressively! Prefer pushing onto objectives or scoring cards over playing safe in Cover.`
+      : `POGOŃ ZA VP (AI przegrywa ${aiVp}:${playerVp}): Graj agresywnie! Zamiast pasywnego Hold w osłonie wybieraj ruch po znaczniki i aktywne karty misji.`;
+  }
+  if (aiVp > playerVp) {
+    return lang === 'en'
+      ? `PROTECT VP LEAD (AI leading ${aiVp}:${playerVp}): Play cautiously — do not abandon held objectives unnecessarily, prioritize Cover and deny player missions.`
+      : `OBRONA PRZEWAGI VP (AI prowadzi ${aiVp}:${playerVp}): Graj ostrożnie — nie schodź bez potrzeby z zajętych znaczników, kończ w osłonie (Cover) i blokuj cele graczy.`;
+  }
+  return null;
+}
+
+function getTransportActionSteps(
+  passengers        ,
+  isEndgame         ,
+  objectiveHint        ,
+  lang          ,
+)           {
+  if (passengers.length > 0) {
+    const names = passengers.map((p) => p.name).join(', ');
+    const hasAssaultPassenger = passengers.some((p) => p.role === 'assault');
+    if (hasAssaultPassenger) {
+      return lang === 'en'
+        ? [
+            `LOADED TRANSPORT (${names}): Top priority is delivering assault passengers — do NOT stop in the back for weak shooting!`,
+            `Rush (or Advance + opportunistic shot if you still reach) as close as possible to enemies or a contested objective in your lane${objectiveHint}, ideally ending in Cover.`,
+            'Position so passengers can Disembark (within 6") and immediately Charge on their activation.',
+          ]
+        : [
+            `TRANSPORT ZAŁADOWANY (${names}): Priorytet absolutny to dowóz szturmowców — NIE zatrzymuj się z tyłu dla słabego strzału!`,
+            `Wykonaj Rush (lub Advance + okazjonalny strzał, jeśli i tak dojedziesz) jak najbliżej wroga / kontestowanego znacznika w swojej strefie${objectiveHint}, najlepiej za osłoną.`,
+            'Ustaw pojazd tak, aby pasażerowie mogli w swojej aktywacji wysiąść (do 6") i natychmiast zaszarżować.',
+          ];
+    }
+    return lang === 'en'
+      ? [
+          `LOADED TRANSPORT (${names}): Priority is fast passenger delivery to an objective!`,
+          `Rush (or Advance + Shoot if close) directly toward the nearest uncrowded objective in your lane${objectiveHint}.`,
+          'End in Cover if possible so passengers can safely Disembark (within 6") on their activation.',
+        ]
+      : [
+          `TRANSPORT ZAŁADOWANY (${names}): Priorytet to szybki dowóz pasażerów na cel!`,
+          `Wykonaj Rush (lub Advance + strzał, jeśli cel jest blisko) prosto pod najbliższy niezatłoczony znacznik w swojej strefie${objectiveHint}.`,
+          'Zakończ ruch w osłonie (Cover), aby pasażerowie mogli bezpiecznie wysiąść (do 6") w swojej aktywacji.',
+        ];
+  }
+
+  if (isEndgame) {
+    return lang === 'en'
+      ? [
+          `EMPTY TRANSPORT — ENDGAME (Round 4+): Use Fast mobility to Rush onto the nearest uncontrolled or undefended objective${objectiveHint}.`,
+          'If already within 3" of an objective — defend it (Advance + Shoot or Overrun/Charge enemies on the objective).',
+        ]
+      : [
+          `PUSTY TRANSPORT — FINAŁ (Runda 4+): Wykorzystaj mobilność (Fast) i zrób Rush na najbliższy niekontrolowany lub niebroniony znacznik${objectiveHint}.`,
+          'Jeśli jesteś już w 3" od znacznika — broń go (Advance + Shoot lub Overrun/Charge w wroga na znaczniku).',
+        ];
+  }
+
+  return lang === 'en'
+    ? [
+        'EMPTY TRANSPORT (after disembark): Switch to fire support and screening mode.',
+        'Advance to a flank or firing lane to shoot soft targets or screen friendly infantry with the hull.',
+        `If no good targets are in range — use Fast to grab an undefended side objective${objectiveHint} or block an enemy corridor.`,
+      ]
+    : [
+        'PUSTY TRANSPORT (po wyładunku): Przejdź na tryb wsparcia ogniowego i blokowania.',
+        'Advance na flankę lub linię strzału i prowadź ogień w miękkie cele / zasłaniaj kadłubem własną piechotę.',
+        `Jeśli w zasięgu brak dobrych celów — wykorzystaj Fast na rajd po niebroniony boczny znacznik${objectiveHint} lub blokuj przejście wrogowi.`,
+      ];
+}
+
+function getEmbarkedPassengerSteps(
+  unit      ,
+  transport                  ,
+  isEndgame         ,
+  lang          ,
+)           {
+  const transportName = transport ? transport.name : 'Transport';
+  const transportAlreadyMoved = transport?.activity === 'activated';
+  const roleLabel = getRoleLabel(unit.role, lang);
+
+  if (isEndgame || transportAlreadyMoved) {
+    return lang === 'en'
+      ? [
+          `EMBARKED PASSENGER (${transportName}): Transport has moved (or Endgame) — DISEMBARK within 6" of the vehicle! (Click "Disembark" on the card.)`,
+          `After disembarking, perform a full activation as ${roleLabel} (Advance + Shoot or Charge into the nearest priority target / objective).`,
+        ]
+      : [
+          `PASAŻER W TRANSPORCIE (${transportName}): Transport już podjechał (lub trwa finał) — WYŁADUJ (Disembark) w promieniu 6" od pojazdu! (Kliknij „Wyładuj” na karcie.)`,
+          `Po wyładunku wykonaj pełną aktywację zgodnie z rolą ${roleLabel} (Advance + Shoot lub Charge w najbliższy priorytetowy cel / znacznik).`,
+        ];
+  }
+
+  return lang === 'en'
+    ? [
+        `EMBARKED PASSENGER (${transportName}): If disembarking (6") puts you in range of an objective, charge, or good shot — DISEMBARK and act! (Click "Disembark" on the card.)`,
+        `If ${transportName} has not moved yet and is far from the action — STAY INSIDE (skip movement this activation and wait for the transport to advance).`,
+      ]
+    : [
+        `PASAŻER W TRANSPORCIE (${transportName}): Jeśli po wyładunku (6") sięgasz znacznika, szarży lub dobrego strzału — WYŁADUJ (Disembark) i działaj! (Kliknij „Wyładuj” na karcie.)`,
+        `Jeśli ${transportName} jeszcze się nie ruszył i jest daleko od akcji — ZOSTAŃ W ŚRODKU (pomiń ruch w tej aktywacji i poczekaj na podjazd transportu).`,
+      ];
+}
+
+function getRoleActionSteps(
+  role              ,
+  isEndgame         ,
+  isShaken         ,
+  objectiveHint        ,
+  lang          ,
+)           {
+  if (isShaken) {
+    return lang === 'en'
+      ? [
+          'Unit is SHAKEN — spends this activation rallying (no movement or attacks).',
+          'After the activation finishes, manually toggle morale back to Normal (per OPR rules).',
+        ]
+      : [
+          'Unit jest SHAKEN — poświęca tę aktywację na dojście do siebie (Rally, nie wykonuje ruchu ani ataku).',
+          'Po zakończeniu aktywacji przełącz ręcznie morale na Normal (zgodnie z OPR).',
+        ];
+  }
+
+  if (isEndgame && role !== 'fire_support') {
+    return lang === 'en'
+      ? [
+          `ENDGAME (Round 4+): Victory points are top priority! Push onto the nearest uncontrolled objective${objectiveHint}.`,
+          'If already within 3" of a contested/uncontrolled objective — fight for it (Hold/Advance + Shoot or Charge enemies on the objective).',
+          'If you cannot reach an objective with Advance, Rush straight onto it.',
+        ]
+      : [
+          `FINAŁ (Runda 4+): Priorytet absolutny to punkty! Rzuć unit na najbliższy niekontrolowany znacznik${objectiveHint}.`,
+          'Jeśli jesteś już w 3" od kontestowanego/niezajętego znacznika — broń go (Hold/Advance + Shoot lub Charge w wroga na znaczniku).',
+          'Jeśli nie sięgasz znacznika w Advance, wykonaj Rush prosto na cel.',
+        ];
+  }
+
+  switch (role) {
+    case 'fire_support':
+      return lang === 'en'
+        ? [
+            'Stay in Cover with a clean firing lane in your zone — do NOT Rush onto objectives in Rounds 1–3 if you have targets in range.',
+            'If an enemy is in range: Hold (for Relentless/Indirect) or short Advance to better Cover/angle and shoot.',
+            'Only if no valid targets are in range, reposition to a better firing lane (avoiding the central traffic jam).',
+          ]
+        : [
+            'Pozostań w osłonie (Cover) z czystą linią strzału w swojej strefie — NIE rób Rush na znacznik w rundach 1–3, jeśli masz cel w zasięgu.',
+            'Jeśli wróg jest w zasięgu: Hold (dla Relentless/Indirect) lub krótki Advance do lepszego kąta/osłony i strzelaj.',
+            'Dopiero gdy brak jakichkolwiek celów w zasięgu, przesuń się na lepszą pozycję ogniową (z pominięciem korka na środku).',
+          ];
+    case 'assault':
+      return lang === 'en'
+        ? [
+            `Instead of running to an empty objective, hunt player units (or clear a player-held objective${objectiveHint}) in your zone.`,
+            'If an enemy is in charge range (12") — Charge (avoiding Difficult/Dangerous unless Strider/Flying or target is inside).',
+            'If farther away — Rush from Cover to Cover along the shortest open path without getting stuck behind friendly infantry.',
+          ]
+        : [
+            `Zamiast biec do pustego znacznika, poluj na oddziały gracza (lub czyść znacznik zajęty przez gracza${objectiveHint}) w swojej strefie.`,
+            'Jeśli wróg jest w zasięgu szarży (12") — wykonaj Charge (omijając Difficult/Dangerous, chyba że masz Strider/Flying lub cel jest w środku).',
+            'Jeśli wróg jest dalej — Rush od osłony do osłony najkrótszą wolną drogą, nie blokując się za własną piechotą.',
+          ];
+    case 'flanker':
+      return lang === 'en'
+        ? [
+            'Deliberately avoid the central bottleneck — advance along the table edge / wide flank.',
+            `Target the least-defended objective${objectiveHint}, isolated player support units, or the players’ deployment zone.`,
+            'Leverage mobility: Advance + Shoot from the flank or Charge exposed rear lines.',
+          ]
+        : [
+            'Celowo omijaj główny korek na środku — poruszaj się krawędzią stołu / szeroką flanką.',
+            `Wybierz najsłabiej broniony znacznik${objectiveHint}, izolowany oddział wsparcia graczy albo kierunek na strefę rozstawienia graczy.`,
+            'Wykorzystaj mobilność: Advance + Shoot z flanki lub Charge w odsłonięty tył linii graczy.',
+          ];
+    case 'heavy':
+      return lang === 'en'
+        ? [
+            'Act as a spearhead — take a wide, open corridor (do not hide behind infantry; draw enemy fire).',
+            `Advance toward the center or priority objective${objectiveHint} and fire at the toughest player target (or Charge if melee deals more damage).`,
+            'If no enemies are in range, Rush toward the main objective to open a path for other AI units.',
+          ]
+        : [
+            'Działaj jako „taran” — idź szerokim, otwartym korytarzem (nie chowaj się za piechotą, ściągaj ogień na siebie).',
+            `Advance w stronę środka lub priorytetowego znacznika${objectiveHint} i prowadź ogień w najtwardszy cel gracza (albo Charge, jeśli zadasz więcej obrażeń wręcz).`,
+            'Jeśli w zasięgu brak wrogów, Rush w stronę głównego celu tak, by otworzyć drogę innym jednostkom AI.',
+          ];
+    case 'transport':
+      return getTransportActionSteps([], isEndgame, objectiveHint, lang);
+    case 'objective':
+    default:
+      return lang === 'en'
+        ? [
+            'If within 3" of an objective not controlled by AI: Advance (staying within 3") + Shoot or Charge; if no enemies in range — Hold in Cover.',
+            `Otherwise: pick the nearest uncontrolled, uncrowded objective in your zone${objectiveHint}.`,
+            'Moving toward the objective: if an enemy comes into range — Advance + Shoot (or Charge if melee deals more damage); otherwise Rush.',
+          ]
+        : [
+            'Jeśli stoisz w 3" od znacznika niekontrolowanego przez AI: Advance (zostając w 3") + Shoot lub Charge; jeśli brak wrogów w zasięgu — Hold w osłonie.',
+            `W przeciwnym razie: wybierz najbliższy niekontrolowany i niezatłoczony znacznik w swojej strefie${objectiveHint}.`,
+            'Idąc w stronę znacznika: jeśli wejdziesz w zasięg wroga — Advance + Shoot (lub Charge, jeśli zadasz więcej obrażeń); w przeciwnym razie Rush.',
+          ];
+  }
+}
+function buildTacticalGuidance(unit      , state           )                   {
+  const lang           = state.lang ?? 'pl';
+  const isEndgame = state.round >= 4;
+  const isShaken = unit.morale === 'shaken';
+  const zoneLabel = getZoneLabel(unit.zone, lang);
+
+  const corridorRule =
+    lang === 'en'
+      ? `Lane Discipline: ${zoneLabel} — look for targets and objectives in your own zone first; only support an adjacent zone once yours is clear/secured.`
+      : `Korytarz: ${zoneLabel} — najpierw szukaj celów i znaczników w swojej strefie; dopiero gdy jest czysta/opanowana, wspieraj sąsiednią.`;
+
+  const antiBottleneckRule =
+    lang === 'en'
+      ? 'Anti-Bottleneck: if ≥2 other non-Shaken AI units are already within 6" of the chosen objective (or the path is jammed), pick another objective or flank wider.'
+      : 'Anty-Korek: jeśli w 6" od wybranego znacznika stoją już ≥2 inne nie-Shaken unity AI (albo przejście jest zablokowane), wybierz inny znacznik lub obejdź przeszkodę szerszą flanką.';
+
+  const { targetPriorities, specialReminders } = buildWeaponAndRuleInsights(unit, lang);
+
+  const embarkedPassengers = state.units.filter(
+    (other) => other.embarkedInId === unit.id && other.activity !== 'destroyed',
+  );
+  const priorityObjectives = getPriorityObjectiveNumbers(state);
+  const objectiveHint = formatObjectiveHint(priorityObjectives, lang);
+
+  let actionSteps          ;
+  if (isShaken) {
+    actionSteps = getRoleActionSteps(unit.role, isEndgame, true, objectiveHint, lang);
+  } else if (unit.embarkedInId) {
+    const carrier = state.units.find((other) => other.id === unit.embarkedInId);
+    actionSteps = getEmbarkedPassengerSteps(unit, carrier, isEndgame, lang);
+  } else if (unit.role === 'transport' || embarkedPassengers.length > 0) {
+    actionSteps = getTransportActionSteps(embarkedPassengers, isEndgame, objectiveHint, lang);
+  } else {
+    actionSteps = getRoleActionSteps(unit.role, isEndgame, false, objectiveHint, lang);
+  }
+
+  if (!isShaken && !unit.embarkedInId) {
+    const dynamicModifiers           = [];
+    const vpPosture = getVpPostureModifier(state, lang);
+    if (vpPosture) {
+      dynamicModifiers.push(vpPosture);
+    }
+    dynamicModifiers.push(...getMissionMovementModifiers(unit, state, lang));
+    if (dynamicModifiers.length > 0) {
+      actionSteps = [...dynamicModifiers, ...actionSteps];
+    }
+  }
+
+  if (unit.transportCapacity !== null) {
+    const insideText =
+      embarkedPassengers.length > 0
+        ? lang === 'en'
+          ? `Carrying: ${embarkedPassengers.map((p) => p.name).join(', ')} (capacity: ${unit.transportCapacity}).`
+          : `W środku: ${embarkedPassengers.map((p) => p.name).join(', ')} (limit: ${unit.transportCapacity}).`
+        : lang === 'en'
+          ? `Transport(${unit.transportCapacity}) is currently empty.`
+          : `Transport(${unit.transportCapacity}) jest obecnie pusty.`;
+    specialReminders.unshift(insideText);
+  }
+
+  const missionDirectives           = [];
+  if (state.missions.enabled && state.missions.active.length > 0) {
+    for (const activeCard of state.missions.active) {
+      missionDirectives.push(formatMissionDirective(activeCard, lang));
+      if (activeCard.card.aiTargetOverride) {
+        const prefix = lang === 'en' ? 'MISSION TARGET' : 'CEL MISJI';
+        targetPriorities.unshift(
+          `${prefix} (${activeCard.card.title}): ${activeCard.card.aiTargetOverride[lang]}`,
+        );
+      }
+    }
+  }
+
+  let challengeBonus                = null;
+  if (state.missions.challengeBonusesEnabled) {
+    if (state.missions.aiVp < state.missions.playerVp) {
+      challengeBonus =
+        lang === 'en'
+          ? 'Challenge Bonus (AI is losing on VP): +1 to Hit rolls AND +1 to Defense rolls!'
+          : 'Challenge Bonus (AI przegrywa na VP): +1 do rzutów na trafienie (Hit) ORAZ +1 do obrony (Defense)!';
+    } else if (state.missions.aiVp === state.missions.playerVp && state.round > 1) {
+      challengeBonus =
+        lang === 'en'
+          ? 'Challenge Bonus (tied on VP): +1 to Hit rolls!'
+          : 'Challenge Bonus (remis VP): +1 do rzutów na trafienie (Hit)!';
+    }
+  }
+
+  const doctrineNote =
+    state.doctrinesEnabled && state.currentDoctrine
+      ? `[${state.currentDoctrine.title[lang]}] ${state.currentDoctrine.effect[lang]}`
+      : null;
+
+  if (doctrineNote && !isShaken && !unit.embarkedInId) {
+    actionSteps = [doctrineNote, ...actionSteps];
+  }
+
+  return {
+    role: unit.role,
+    roleLabel: getRoleLabel(unit.role, lang),
+    isEndgame,
+    corridorRule,
+    antiBottleneckRule,
+    actionSteps,
+    targetPriorities,
+    specialReminders,
+    missionDirectives,
+    challengeBonus,
+    doctrineNote,
+    casterLevel: extractCasterLevel(unit.profiles),
+  };
+}
+
+// --- parser.ts ---
+const HEADER_REGEX = /^\+\+\s*(.+?)\s*\+\+$/;
+const EXPECTED_UNITS_REGEX = /\[(\d+)\s+Units?\]/i;
+const JOINED_SEPARATOR_REGEX = /^\|\s*Joined\s+to:\s*$/i;
+const PROFILE_HEADER_REGEX =
+  /^(?:(\d+)x\s+)?(.+?)\s+\[(\d+)\]\s+(Q\d+\+)\s+(D\d+\+)(?:\s*\|\s*(\d+)pts)?(?:\s*\|\s*(.*))?$/i;
+const FALLBACK_MULTIPLIER_REGEX = /^(\d+)x\s+(.+)$/i;
+
+let unitIdCounter = 0;
+function createUnitId()         {
+  unitIdCounter += 1;
+  return `unit-${unitIdCounter}`;
+}
+function resetUnitIdCounter()       {
+  unitIdCounter = 0;
+}
+function createManualUnit(
+  name        ,
+  weapons = '',
+  rules = '',
+  role               ,
+)       {
+  const cleanName = name.trim() || 'Nowy Unit';
+  const profile              = {
+    name: cleanName,
+    modelCount: 1,
+    quality: '',
+    defense: '',
+    points: null,
+    rules: rules.trim(),
+    weapons: weapons.trim(),
+  };
+  const ambush = hasAmbushRule([profile]);
+  return {
+    id: createUnitId(),
+    name: cleanName,
+    role: role ?? classifyUnitRole([profile]),
+    transportCapacity: extractTransportCapacity([profile]),
+    embarkedInId: null,
+    hasAmbush: ambush,
+    inAmbushReserve: ambush,
+    profiles: [profile],
+    zone: 'center',
+    activity: 'ready',
+    morale: 'normal',
+  };
+}
+
+                          
+                     
+                       
+ 
+
+function parseSubBlock(
+  lines          ,
+  warnings          ,
+  lang          ,
+)                        {
+  const cleanLines = lines.map((line) => line.trim()).filter(Boolean);
+  if (cleanLines.length === 0) {
+    return null;
+  }
+
+  const [firstLine, ...restLines] = cleanLines;
+  const weapons = restLines.join(', ');
+  const match = firstLine.match(PROFILE_HEADER_REGEX);
+
+  if (match) {
+    const multiplier = match[1] ? Number.parseInt(match[1], 10) : 1;
+    const name = match[2].trim();
+    const modelCount = Number.parseInt(match[3], 10);
+    const quality = match[4].toUpperCase();
+    const defense = match[5].toUpperCase();
+    const points = match[6] ? Number.parseInt(match[6], 10) : null;
+    const rules = (match[7] ?? '').trim();
+
+    return {
+      multiplier: Number.isFinite(multiplier) && multiplier > 0 ? multiplier : 1,
+      profile: {
+        name,
+        modelCount: Number.isFinite(modelCount) && modelCount > 0 ? modelCount : 1,
+        quality,
+        defense,
+        points,
+        rules,
+        weapons,
+      },
+    };
+  }
+
+  const fallbackMatch = firstLine.match(FALLBACK_MULTIPLIER_REGEX);
+  const multiplier = fallbackMatch ? Number.parseInt(fallbackMatch[1], 10) : 1;
+  const fallbackName = fallbackMatch ? fallbackMatch[2].trim() : firstLine;
+
+  warnings.push(
+    lang === 'en'
+      ? `Non-standard line format (imported as simple unit): "${firstLine}"`
+      : `Niestandardowy format linii (wczytano uproszczony unit): "${firstLine}"`,
+  );
+
+  return {
+    multiplier: Number.isFinite(multiplier) && multiplier > 0 ? multiplier : 1,
+    profile: {
+      name: fallbackName,
+      modelCount: 1,
+      quality: '',
+      defense: '',
+      points: null,
+      rules: '',
+      weapons,
+    },
+  };
+}
+
+function cloneProfile(profile             )              {
+  return { ...profile };
+}
+function parseArmyForgeRoster(rawText        , lang           = 'pl')               {
+  const warnings           = [];
+  const normalized = rawText.replace(/\r\n/g, '\n').trim();
+
+  if (!normalized) {
+    return {
+      title: lang === 'en' ? 'New Roster' : 'Nowa rozpiska',
+      expectedUnitCount: null,
+      units: [],
+      warnings: [
+        lang === 'en'
+          ? 'Paste an ArmyForge text roster before parsing.'
+          : 'Wklej tekst rozpiski z ArmyForge przed parsowaniem.',
+      ],
+    };
+  }
+
+  const rawBlocks = normalized
+    .split(/\n\s*\n/)
+    .map((block) =>
+      block
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean),
+    )
+    .filter((lines) => lines.length > 0);
+
+  let title = lang === 'en' ? 'ArmyForge Roster' : 'Rozpiska ArmyForge';
+  let expectedUnitCount                = null;
+  const unitBlocks             = [];
+
+  for (let i = 0; i < rawBlocks.length; i += 1) {
+    const block = rawBlocks[i];
+    const headerMatch = block[0].match(HEADER_REGEX);
+    if (i === 0 && headerMatch) {
+      title = headerMatch[1].trim();
+      const countMatch = title.match(EXPECTED_UNITS_REGEX);
+      if (countMatch) {
+        expectedUnitCount = Number.parseInt(countMatch[1], 10);
+      }
+      if (block.length > 1) {
+        unitBlocks.push(block.slice(1));
+      }
+      continue;
+    }
+
+    unitBlocks.push(block);
+  }
+
+  const units         = [];
+
+  for (const block of unitBlocks) {
+    const subBlocks             = [[]];
+    for (const line of block) {
+      if (JOINED_SEPARATOR_REGEX.test(line)) {
+        subBlocks.push([]);
+      } else {
+        subBlocks[subBlocks.length - 1].push(line);
+      }
+    }
+
+    const parsedParts = subBlocks
+      .map((part) => parseSubBlock(part, warnings, lang))
+      .filter((part)                         => part !== null);
+
+    if (parsedParts.length === 0) {
+      continue;
+    }
+
+    if (parsedParts.length > 1) {
+      const profiles = parsedParts.map((part) => part.profile);
+      const combinedName = profiles.map((profile) => profile.name).join(' + ');
+      const ambush = hasAmbushRule(profiles);
+      units.push({
+        id: createUnitId(),
+        name: combinedName,
+        role: classifyUnitRole(profiles),
+        transportCapacity: extractTransportCapacity(profiles),
+        embarkedInId: null,
+        hasAmbush: ambush,
+        inAmbushReserve: ambush,
+        profiles,
+        zone: 'center',
+        activity: 'ready',
+        morale: 'normal',
+      });
+      continue;
+    }
+
+    const { multiplier, profile } = parsedParts[0];
+    for (let copyIndex = 0; copyIndex < multiplier; copyIndex += 1) {
+      const displayName =
+        multiplier > 1 ? `${profile.name} #${copyIndex + 1}` : profile.name;
+      const cloned = cloneProfile(profile);
+      const ambush = hasAmbushRule([cloned]);
+      units.push({
+        id: createUnitId(),
+        name: displayName,
+        role: classifyUnitRole([cloned]),
+        transportCapacity: extractTransportCapacity([cloned]),
+        embarkedInId: null,
+        hasAmbush: ambush,
+        inAmbushReserve: ambush,
+        profiles: [cloned],
+        zone: 'center',
+        activity: 'ready',
+        morale: 'normal',
+      });
+    }
+  }
+
+  if (expectedUnitCount !== null && units.length !== expectedUnitCount) {
+    warnings.push(
+      lang === 'en'
+        ? `Header lists ${expectedUnitCount} units, but ${units.length} were parsed. Please verify the list before deployment.`
+        : `Nagłówek wskazuje ${expectedUnitCount} unitów, a rozpoznano ${units.length}. Zweryfikuj listę przed rozstawieniem.`,
+    );
+  }
+
+  const assignedUnits = autoAssignTransports(units);
+
+  return {
+    title,
+    expectedUnitCount,
+    units: assignedUnits,
+    warnings,
+  };
+}
+function autoAssignTransports(units        )         {
+  const result = units.map((u) => ({ ...u }));
+  const takenPassengerIds = new Set        ();
+
+  for (const transport of result) {
+    if (transport.transportCapacity === null) {
+      continue;
+    }
+
+    const capacity = transport.transportCapacity;
+    const candidates = result.filter((candidate) => {
+      if (candidate.id === transport.id) return false;
+      if (candidate.transportCapacity !== null) return false;
+      if (takenPassengerIds.has(candidate.id)) return false;
+      if (getTotalModelCount(candidate) > capacity) return false;
+      const rules = candidate.profiles.map((p) => p.rules).join(', ');
+      if (/\b(Flying|Scout|Ambush|Teleport|Fast)\b/i.test(rules)) return false;
+      if (candidate.role === 'heavy') return false;
+      return true;
+    });
+
+    if (candidates.length === 0) {
+      continue;
+    }
+
+    const rolePriority                               = {
+      assault: 4,
+      objective: 3,
+      fire_support: 2,
+      flanker: 1,
+      heavy: 0,
+      transport: 0,
+    };
+
+    candidates.sort((a, b) => {
+      const roleDiff = rolePriority[b.role] - rolePriority[a.role];
+      if (roleDiff !== 0) return roleDiff;
+      return getTotalModelCount(b) - getTotalModelCount(a);
+    });
+
+    const chosen = candidates[0];
+    chosen.embarkedInId = transport.id;
+    takenPassengerIds.add(chosen.id);
+  }
+
+  return result;
+}
+
+// --- engine.ts ---
+const ZONES                    = ['left', 'center', 'right'];
+const ZONE_LABELS                         = {
+  left: 'Strefa Lewa',
+  center: 'Strefa Środek',
+  right: 'Strefa Prawa',
+};
+const ACTIVITY_LABELS                                = {
+  ready: 'Do aktywacji',
+  active: 'Aktywny',
+  activated: 'Aktywowany',
+  destroyed: 'Zniszczony',
+};
+const MORALE_LABELS                              = {
+  normal: 'Normal',
+  shaken: 'Shaken',
+};
+
+function pickRandomIndex(length        , rng     )         {
+  const raw = rng();
+  const clamped = Number.isFinite(raw) ? Math.min(Math.max(raw, 0), 0.999999999) : 0;
+  return Math.floor(clamped * length);
+}
+function createInitialGameState(lang           = 'pl')            {
+  return {
+    lang,
+    phase: 'import',
+    rosterTitle: '',
+    expectedUnitCount: null,
+    parseWarnings: [],
+    units: [],
+    round: 1,
+    lastDraw: null,
+    missions: createInitialMissionState(true, false),
+    doctrinesEnabled: false,
+    currentDoctrine: null,
+    objectivePlacements: [],
+    lastCasterRoll: null,
+  };
+}
+function rollObjectiveSetup(count = 6, rng      = Math.random)                       {
+  const squares = [1, 2, 3, 4, 5, 6];
+  for (let i = squares.length - 1; i > 0; i -= 1) {
+    const j = pickRandomIndex(i + 1, rng);
+    const tmp = squares[i];
+    squares[i] = squares[j];
+    squares[j] = tmp;
+  }
+  const placements                       = [];
+  for (let i = 0; i < Math.min(count, 6); i += 1) {
+    placements.push({ objectiveNumber: i + 1, square: squares[i] });
+  }
+  return placements;
+}
+function deployAmbushUnit(
+  units        ,
+  unitId        ,
+  rng      = Math.random,
+)         {
+  return units.map((unit) =>
+    unit.id === unitId
+      ? { ...unit, inAmbushReserve: false, zone: ZONES[pickRandomIndex(ZONES.length, rng)] }
+      : unit,
+  );
+}
+function deployRandomly(units        , rng      = Math.random)         {
+  const assignedZones = new Map                ();
+
+  for (const unit of units) {
+    if (!unit.embarkedInId) {
+      assignedZones.set(unit.id, ZONES[pickRandomIndex(ZONES.length, rng)]);
+    }
+  }
+
+  return units.map((unit) => {
+    const zone = unit.embarkedInId
+      ? (assignedZones.get(unit.embarkedInId) ?? ZONES[pickRandomIndex(ZONES.length, rng)])
+      : (assignedZones.get(unit.id) ?? 'center');
+    return {
+      ...unit,
+      zone,
+      inAmbushReserve: unit.hasAmbush,
+      activity: 'ready',
+      morale: 'normal',
+    };
+  });
+}
+function moveUnitToZone(units        , unitId        , targetZone        )         {
+  return units.map((unit) =>
+    unit.id === unitId || unit.embarkedInId === unitId ? { ...unit, zone: targetZone } : unit,
+  );
+}
+function stepUnitZone(units        , unitId        , direction        )         {
+  const target = units.find((u) => u.id === unitId);
+  if (!target || target.embarkedInId) {
+    return units;
+  }
+  const currentIndex = ZONES.indexOf(target.zone);
+  const nextIndex = currentIndex + direction;
+  if (nextIndex < 0 || nextIndex >= ZONES.length) {
+    return units;
+  }
+  const nextZone = ZONES[nextIndex];
+  return moveUnitToZone(units, unitId, nextZone);
+}
+function setUnitActivity(
+  units        ,
+  unitId        ,
+  activity               ,
+)         {
+  const isDestroyingTransport =
+    activity === 'destroyed' && units.some((u) => u.embarkedInId === unitId);
+
+  return units.map((unit) => {
+    if (unit.id === unitId) {
+      return { ...unit, activity };
+    }
+    if (isDestroyingTransport && unit.embarkedInId === unitId) {
+      return { ...unit, embarkedInId: null };
+    }
+    return unit;
+  });
+}
+function setTransportPassenger(
+  units        ,
+  transportId        ,
+  passengerId               ,
+)         {
+  const transport = units.find((u) => u.id === transportId);
+  if (!transport || transport.transportCapacity === null) {
+    return units;
+  }
+
+  if (passengerId !== null) {
+    const passenger = units.find((u) => u.id === passengerId);
+    if (
+      !passenger ||
+      passenger.id === transportId ||
+      passenger.transportCapacity !== null ||
+      getTotalModelCount(passenger) > transport.transportCapacity
+    ) {
+      return units;
+    }
+  }
+
+  return units.map((unit) => {
+    if (unit.embarkedInId === transportId && unit.id !== passengerId) {
+      return { ...unit, embarkedInId: null };
+    }
+    if (passengerId !== null && unit.id === passengerId) {
+      return { ...unit, embarkedInId: transportId, zone: transport.zone };
+    }
+    return unit;
+  });
+}
+function disembarkUnit(units        , passengerId        )         {
+  return units.map((unit) => (unit.id === passengerId ? { ...unit, embarkedInId: null } : unit));
+}
+function disembarkAllFromTransport(units        , transportId        )         {
+  return units.map((unit) =>
+    unit.embarkedInId === transportId ? { ...unit, embarkedInId: null } : unit,
+  );
+}
+function setUnitMorale(units        , unitId        , morale             )         {
+  return units.map((unit) => (unit.id === unitId ? { ...unit, morale } : unit));
+}
+function setUnitRole(units        , unitId        , role              )         {
+  return units.map((unit) => (unit.id === unitId ? { ...unit, role } : unit));
+}
+
+                               
+                            
+                  
+                                 
+ 
+
+function isWaitingForTransport(unit      , allUnits        )          {
+  if (!unit.embarkedInId) {
+    return false;
+  }
+  const carrier = allUnits.find((other) => other.id === unit.embarkedInId);
+  if (!carrier) {
+    return false;
+  }
+  return carrier.activity === 'ready' && carrier.morale === 'normal';
+}
+function getEligibleDrawPool(units        )                      {
+  const readyNormal = units.filter(
+    (unit) =>
+      !unit.inAmbushReserve &&
+      unit.activity === 'ready' &&
+      unit.morale === 'normal' &&
+      !isWaitingForTransport(unit, units),
+  );
+  const readyShaken = units.filter(
+    (unit) =>
+      !unit.inAmbushReserve &&
+      unit.activity === 'ready' &&
+      unit.morale === 'shaken' &&
+      !isWaitingForTransport(unit, units),
+  );
+
+  const pool                             =
+    readyNormal.length > 0 ? 'normal' : readyShaken.length > 0 ? 'shaken' : null;
+
+  if (!pool) {
+    return null;
+  }
+
+  const candidates = pool === 'normal' ? readyNormal : readyShaken;
+  const byZone                         = {
+    left: [],
+    center: [],
+    right: [],
+  };
+
+  for (const unit of candidates) {
+    byZone[unit.zone].push(unit);
+  }
+
+  const zones = ZONES.filter((zone) => byZone[zone].length > 0);
+  return { pool, zones, byZone };
+}
+function drawNextAiActivation(
+  state           ,
+  rng      = Math.random,
+)                                                {
+  const settledUnits         = state.units.map((unit) =>
+    unit.activity === 'active' ? { ...unit, activity: 'activated' } : unit,
+  );
+
+  const eligible = getEligibleDrawPool(settledUnits);
+  if (!eligible) {
+    return {
+      state: {
+        ...state,
+        units: settledUnits,
+        lastDraw: null,
+      },
+      draw: null,
+    };
+  }
+
+  const chosenZone = eligible.zones[pickRandomIndex(eligible.zones.length, rng)];
+  const zoneUnits = eligible.byZone[chosenZone];
+  const chosenUnit = zoneUnits[pickRandomIndex(zoneUnits.length, rng)];
+
+  const nextUnits         = settledUnits.map((unit) =>
+    unit.id === chosenUnit.id ? { ...unit, activity: 'active' } : unit,
+  );
+
+  const draw             = {
+    unitId: chosenUnit.id,
+    unitName: chosenUnit.name,
+    zone: chosenZone,
+    pool: eligible.pool,
+  };
+
+  return {
+    state: {
+      ...state,
+      units: nextUnits,
+      lastDraw: draw,
+    },
+    draw,
+  };
+}
+function countRemainingReadyUnits(units        )         {
+  return units.filter((unit) => !unit.inAmbushReserve && unit.activity === 'ready').length;
+}
+function countLivingUnits(units        )         {
+  return units.filter((unit) => unit.activity !== 'destroyed').length;
+}
+function canEndRound(units        )          {
+  return countLivingUnits(units) > 0 && countRemainingReadyUnits(units) === 0;
+}
+function endRound(state           , rng      = Math.random)            {
+  const nextRound = state.round + 1;
+  const resetUnits         = state.units.map((unit) => {
+    if (unit.activity === 'destroyed') {
+      return unit;
+    }
+    if (nextRound >= 2 && unit.inAmbushReserve) {
+      return {
+        ...unit,
+        inAmbushReserve: false,
+        zone: ZONES[pickRandomIndex(ZONES.length, rng)],
+        activity: 'ready',
+      };
+    }
+    return { ...unit, activity: 'ready' };
+  });
+
+  const nextMissions = state.missions.enabled
+    ? drawUpToThree(state.missions, rng)
+    : state.missions;
+
+  const nextDoctrine = state.doctrinesEnabled ? drawRoundDoctrine(rng) : null;
+
+  return {
+    ...state,
+    round: nextRound,
+    units: resetUnits,
+    lastDraw: null,
+    missions: nextMissions,
+    currentDoctrine: nextDoctrine,
+    lastCasterRoll: null,
+  };
+}
+
+// --- ui-helpers.ts ---
+function escapeHtml(text        )         {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+function getPhaseOrder(phase          )         {
+  const order                           = {
+    import: 0,
+    verify: 1,
+    deploy: 2,
+    play: 3,
+  };
+  return order[phase];
+}
+function renderLangButtons(lang          , compact = false)         {
+  const plLabel = compact ? 'PL' : '🇵🇱 Polski';
+  const enLabel = compact ? 'EN' : '🇬🇧 English';
+  return `
+    <div class="lang-switcher" role="group" aria-label="Language">
+      <button type="button" class="lang-btn ${lang === 'pl' ? 'is-active' : ''}" data-action="set-lang" data-lang="pl">${plLabel}</button>
+      <button type="button" class="lang-btn ${lang === 'en' ? 'is-active' : ''}" data-action="set-lang" data-lang="en">${enLabel}</button>
+    </div>
+  `;
+}
+function renderHeader(state           )         {
+  const text = UI_TEXT[state.lang];
+  const steps                                         = [
+    { id: 'import', label: text.steps.import },
+    { id: 'verify', label: text.steps.verify },
+    { id: 'deploy', label: text.steps.deploy },
+    { id: 'play', label: text.steps.play },
+  ];
+  const currentIdx = getPhaseOrder(state.phase);
+  const subtitle = state.rosterTitle
+    ? escapeHtml(state.rosterTitle)
+    : escapeHtml(text.subtitleDefault);
+
+  const pills = steps
+    .map((step, idx) => {
+      const cls =
+        idx === currentIdx
+          ? 'step-pill is-current'
+          : idx < currentIdx
+            ? 'step-pill is-done'
+            : 'step-pill';
+      return `<span class="${cls}">${escapeHtml(step.label)}</span>`;
+    })
+    .join('');
+
+  return `
+    <header class="app-header">
+      <div class="app-brand">
+        <h1>OPR Co-Op AI Controller</h1>
+        <span class="subtitle">${subtitle}</span>
+      </div>
+      <div class="actions-group">
+        <nav class="stepper" aria-label="Game steps">${pills}</nav>
+        ${renderLangButtons(state.lang, true)}
+      </div>
+    </header>
+  `;
+}
+function formatProfileSummary(unit      )         {
+  return unit.profiles
+    .map((p) => {
+      const stats = [p.quality, p.defense].filter(Boolean).join(' ');
+      const count = `[${p.modelCount}]`;
+      return stats ? `${count} ${stats}` : count;
+    })
+    .join(' + ');
+}
+function renderRuleToken(
+  rawToken        ,
+  lang          ,
+  extraClasses = '',
+)         {
+  const tip = lookupRuleDescription(rawToken, lang);
+  const safeText = escapeHtml(rawToken);
+  if (!tip) {
+    return extraClasses ? `<span class="${extraClasses}">${safeText}</span>` : safeText;
+  }
+  const cls = extraClasses ? `${extraClasses} rule-tip-trigger` : 'rule-tip-trigger';
+  return `<span class="${cls}" tabindex="0" data-rule-token="${escapeHtml(rawToken)}">${safeText}</span>`;
+}
+function renderRulesListWithTips(rulesText        , lang          )         {
+  return splitTopLevelCommaList(rulesText)
+    .map((token) => renderRuleToken(token, lang))
+    .join(', ');
+}
+function renderWeaponsWithTips(weaponsText        , lang          )         {
+  const weapons = splitTopLevelCommaList(weaponsText);
+  return weapons
+    .map((weapon) => {
+      const openIdx = weapon.indexOf('(');
+      const closeIdx = weapon.lastIndexOf(')');
+      if (openIdx === -1 || closeIdx <= openIdx) {
+        return escapeHtml(weapon);
+      }
+      const prefix = weapon.slice(0, openIdx + 1);
+      const inner = weapon.slice(openIdx + 1, closeIdx);
+      const suffix = weapon.slice(closeIdx);
+      const renderedInner = splitTopLevelCommaList(inner)
+        .map((part) => renderRuleToken(part, lang))
+        .join(', ');
+      return `${escapeHtml(prefix)}${renderedInner}${escapeHtml(suffix)}`;
+    })
+    .join(', ');
+}
+function renderKeyTags(unit      , lang          )         {
+  const tags = extractKeyTags(unit.profiles);
+  if (tags.length === 0) {
+    return '';
+  }
+  const pills = tags
+    .map((tag) => {
+      const isHighlight = /^(Transport|Ambush|Scout|Caster)/i.test(tag);
+      const baseCls = isHighlight ? 'tag-pill tag-highlight' : 'tag-pill';
+      return renderRuleToken(tag, lang, baseCls);
+    })
+    .join('');
+  return `<div class="key-tags">${pills}</div>`;
+}
+function renderRoleOptions(selected              , lang          )         {
+  return TACTICAL_ROLES.map(
+    (role) =>
+      `<option value="${role}" ${selected === role ? 'selected' : ''}>${escapeHtml(getRoleLabel(role, lang))}</option>`,
+  ).join('');
+}
+function renderProfileBlocks(
+  unit      ,
+  lang          ,
+  showRulesExpander         ,
+)         {
+  const text = UI_TEXT[lang];
+  const isJoined = unit.profiles.length > 1;
+  const blocks = unit.profiles
+    .map((profile) => {
+      const statsParts           = [];
+      if (isJoined) {
+        statsParts.push(profile.name);
+      }
+      statsParts.push(`[${profile.modelCount}]`);
+      if (profile.quality || profile.defense) {
+        statsParts.push(`${profile.quality} ${profile.defense}`.trim());
+      }
+      const statsLine = `<div class="profile-stats">${escapeHtml(statsParts.join(' '))}</div>`;
+      const weaponsLine = profile.weapons
+        ? `<div class="profile-weapons">${renderWeaponsWithTips(profile.weapons, lang)}</div>`
+        : '';
+      return `<div class="profile-block">${statsLine}${weaponsLine}</div>`;
+    })
+    .join('');
+
+  if (!showRulesExpander) {
+    return blocks;
+  }
+
+  const rulesEntries = unit.profiles
+    .filter((p) => p.rules.trim().length > 0)
+    .map((p) =>
+      isJoined
+        ? `<strong>${escapeHtml(p.name)}:</strong> ${renderRulesListWithTips(p.rules, lang)}`
+        : renderRulesListWithTips(p.rules, lang),
+    );
+
+  if (rulesEntries.length === 0) {
+    return blocks;
+  }
+
+  return `
+    ${blocks}
+    <details class="rules-details">
+      <summary>${escapeHtml(text.specialRulesSummary)}</summary>
+      <div class="rules-body">${rulesEntries.join('<br />')}</div>
+    </details>
+  `;
+}
+function renderTransportStatusBar(
+  unit      ,
+  state           ,
+  allowDisembark         ,
+)         {
+  const text = UI_TEXT[state.lang];
+  const passengers = state.units.filter((u) => u.embarkedInId === unit.id);
+  if (unit.transportCapacity !== null) {
+    if (passengers.length > 0) {
+      const names = passengers.map((p) => escapeHtml(p.name)).join(', ');
+      const btn = allowDisembark
+        ? `<button type="button" class="btn btn-sm" data-action="disembark-transport" data-unit-id="${unit.id}">${escapeHtml(text.disembarkBtn)}</button>`
+        : '';
+      return `<div class="transport-bar"><span>${text.insideTransport(names)}</span>${btn}</div>`;
+    }
+    return `<div class="transport-bar"><span>${escapeHtml(text.emptyTransportStatus(unit.transportCapacity))}</span></div>`;
+  }
+
+  if (unit.embarkedInId) {
+    const carrier = state.units.find((u) => u.id === unit.embarkedInId);
+    const carrierName = carrier ? escapeHtml(carrier.name) : 'Transport';
+    const btn = allowDisembark
+      ? `<button type="button" class="btn btn-sm" data-action="disembark-unit" data-unit-id="${unit.id}">${escapeHtml(text.disembarkBtn)}</button>`
+      : '';
+    return `<div class="transport-bar"><span>${text.embarkedInStatus(carrierName)}</span>${btn}</div>`;
+  }
+
+  return '';
+}
+
+let tooltipEl                        = null;
+
+function ensureTooltipEl()                 {
+  if (!tooltipEl) {
+    tooltipEl = document.createElement('div');
+    tooltipEl.id = 'rule-tooltip';
+    tooltipEl.className = 'rule-tooltip';
+    tooltipEl.hidden = true;
+    document.body.appendChild(tooltipEl);
+  }
+  return tooltipEl;
+}
+function showRuleTooltip(trigger             , lang          )       {
+  const token = trigger.getAttribute('data-rule-token');
+  if (!token) return;
+  const resolved = lookupRuleDescription(token, lang);
+  if (!resolved) return;
+
+  const el = ensureTooltipEl();
+  el.innerHTML = `
+    <div class="rule-tooltip-title">${escapeHtml(resolved.title)}</div>
+    <div class="rule-tooltip-desc">${escapeHtml(resolved.description)}</div>
+  `;
+  el.hidden = false;
+
+  const rect = trigger.getBoundingClientRect();
+  const tipRect = el.getBoundingClientRect();
+  const margin = 10;
+
+  let left = rect.left + rect.width / 2 - tipRect.width / 2;
+  left = Math.max(margin, Math.min(left, window.innerWidth - tipRect.width - margin));
+
+  let top = rect.top - tipRect.height - 8;
+  if (top < margin) {
+    top = rect.bottom + 8;
+  }
+
+  el.style.left = `${Math.round(left)}px`;
+  el.style.top = `${Math.round(top)}px`;
+}
+function hideRuleTooltip()       {
+  if (tooltipEl) {
+    tooltipEl.hidden = true;
+  }
+}
+function attachTooltipEvents(getLang                )       {
+  document.addEventListener('mouseover', (event) => {
+    const target = event.target                      ;
+    const trigger = target?.closest             ('[data-rule-token]');
+    if (trigger) {
+      showRuleTooltip(trigger, getLang());
+    }
+  });
+
+  document.addEventListener('mouseout', (event) => {
+    const target = event.target                      ;
+    if (target?.closest             ('[data-rule-token]')) {
+      hideRuleTooltip();
+    }
+  });
+
+  document.addEventListener('focusin', (event) => {
+    const target = event.target                      ;
+    const trigger = target?.closest             ('[data-rule-token]');
+    if (trigger) {
+      showRuleTooltip(trigger, getLang());
+    }
+  });
+
+  document.addEventListener('focusout', (event) => {
+    const target = event.target                      ;
+    if (target?.closest             ('[data-rule-token]')) {
+      hideRuleTooltip();
+    }
+  });
+
+  window.addEventListener('scroll', hideRuleTooltip, true);
+}
+
+// --- ui-setup.ts ---
+function renderImportPhase(
+  state           ,
+  rawRosterDraft        ,
+  importError        ,
+)         {
+  const text = UI_TEXT[state.lang];
+  const errorBanner = importError
+    ? `<div class="alert alert-danger">${escapeHtml(importError)}</div>`
+    : '';
+
+  return `
+    <section class="panel">
+      <div class="lang-bar">
+        <span class="lang-bar-label">${escapeHtml(text.languageLabel)}</span>
+        ${renderLangButtons(state.lang, false)}
+      </div>
+
+      <h2>${escapeHtml(text.importTitle)}</h2>
+      <p class="helper">${escapeHtml(text.importHelper)}</p>
+      ${errorBanner}
+      <textarea
+        id="roster-textarea"
+        class="roster-input"
+        placeholder="++ Blessed Sisters (v3.6.1) [GF 2000pts] [10 Units] ++&#10;&#10;Celestial High Sister [1] Q3+ D4+ | 65pts | Hero, Tough(3)&#10;Hand Weapon (A3)"
+      >${escapeHtml(rawRosterDraft)}</textarea>
+      <div class="actions-row">
+        <div class="actions-group">
+          <button type="button" class="btn" data-action="load-sample">${escapeHtml(text.loadSample)}</button>
+          <button type="button" class="btn" data-action="clear-import">${escapeHtml(text.clear)}</button>
+        </div>
+        <button type="button" class="btn btn-primary btn-lg" data-action="parse-roster">
+          ${escapeHtml(text.parseRoster)}
+        </button>
+      </div>
+    </section>
+  `;
+}
+function renderVerifyPhase(state           )         {
+  const text = UI_TEXT[state.lang];
+  const expected = state.expectedUnitCount;
+  const countMatches = expected === null || expected === state.units.length;
+  const summaryClass = countMatches ? 'alert-success' : 'alert-warning';
+  const summaryText =
+    expected !== null
+      ? text.recognizedWithExpected(state.units.length, expected)
+      : text.recognizedOnly(state.units.length);
+
+  const warningsHtml = state.parseWarnings
+    .map((w) => `<div class="alert alert-warning">${escapeHtml(w)}</div>`)
+    .join('');
+
+  const rowsHtml =
+    state.units.length === 0
+      ? `<div class="alert alert-warning">${escapeHtml(text.emptyUnitList)}</div>`
+      : state.units
+          .map((unit, index) => {
+            const weaponsVal = unit.profiles.map((p) => p.weapons).filter(Boolean).join(' | ');
+            const isJoined = unit.profiles.length > 1;
+            const weaponsInput = isJoined
+              ? `<input type="text" value="${escapeHtml(weaponsVal)}" disabled title="${escapeHtml(text.joinedSquadTitle(unit.profiles.length))}" />`
+              : `<input type="text" value="${escapeHtml(unit.profiles[0]?.weapons ?? '')}" placeholder="${escapeHtml(text.weaponsPlaceholder)}" data-edit-weapons="${unit.id}" />`;
+
+            const keyTagsHtml = renderKeyTags(unit, state.lang);
+            let transportControlHtml = '';
+
+            if (unit.transportCapacity !== null) {
+              const capacity = unit.transportCapacity;
+              const currentPassenger =
+                state.units.find((u) => u.embarkedInId === unit.id) ?? null;
+              const eligiblePassengers = state.units.filter((candidate) => {
+                if (candidate.id === unit.id) return false;
+                if (candidate.transportCapacity !== null) return false;
+                if (getTotalModelCount(candidate) > capacity) return false;
+                if (candidate.embarkedInId && candidate.embarkedInId !== unit.id) return false;
+                return true;
+              });
+
+              const passengerOptions = [
+                `<option value="" ${!currentPassenger ? 'selected' : ''}>${escapeHtml(text.emptyTransportOption)}</option>`,
+                ...eligiblePassengers.map((p) => {
+                  const count = getTotalModelCount(p);
+                  const sel = currentPassenger?.id === p.id ? 'selected' : '';
+                  return `<option value="${p.id}" ${sel}>${escapeHtml(p.name)} [${count} ${text.modelsShort}] (${escapeHtml(getRoleLabel(p.role, state.lang))})</option>`;
+                }),
+              ].join('');
+
+              transportControlHtml = `
+                <label class="transport-assign">
+                  <span>${escapeHtml(text.transportPassengerLabel(capacity))}</span>
+                  <select data-assign-passenger="${unit.id}">${passengerOptions}</select>
+                </label>
+              `;
+            } else if (unit.embarkedInId) {
+              const carrier = state.units.find((u) => u.id === unit.embarkedInId);
+              if (carrier) {
+                transportControlHtml = `<span class="badge badge-transport">${escapeHtml(text.inTransportBadge(carrier.name))}</span>`;
+              }
+            }
+
+            const subbarHtml =
+              keyTagsHtml || transportControlHtml
+                ? `<div class="verify-subbar">${keyTagsHtml}${transportControlHtml}</div>`
+                : '';
+
+            return `
+              <div class="verify-item">
+                <div class="verify-row">
+                  <span class="verify-index">#${index + 1}</span>
+                  <input
+                    type="text"
+                    value="${escapeHtml(unit.name)}"
+                    placeholder="${escapeHtml(text.unitNamePlaceholder)}"
+                    data-edit-name="${unit.id}"
+                  />
+                  ${weaponsInput}
+                  <select aria-label="${escapeHtml(text.roleAriaLabel)}" data-change-role="${unit.id}">
+                    ${renderRoleOptions(unit.role, state.lang)}
+                  </select>
+                  <span class="verify-meta">${escapeHtml(formatProfileSummary(unit))}</span>
+                  <button type="button" class="btn btn-danger btn-sm" data-action="delete-unit" data-unit-id="${unit.id}">
+                    ${escapeHtml(text.deleteBtn)}
+                  </button>
+                </div>
+                ${subbarHtml}
+              </div>
+            `;
+          })
+          .join('');
+
+  return `
+    <section class="panel">
+      <h2>${escapeHtml(text.verifyTitle)}</h2>
+      <p class="helper">${escapeHtml(text.verifyHelper)}</p>
+      <div class="alert ${summaryClass}">${summaryText}</div>
+      ${warningsHtml}
+
+      <div class="verify-list">${rowsHtml}</div>
+
+      <div class="add-unit-form">
+        <input id="new-unit-name" type="text" placeholder="${escapeHtml(text.newUnitNamePlaceholder)}" />
+        <input id="new-unit-weapons" type="text" placeholder="${escapeHtml(text.newUnitWeaponsPlaceholder)}" />
+        <button type="button" class="btn" data-action="add-unit">${escapeHtml(text.addUnitBtn)}</button>
+      </div>
+
+      <div class="actions-row">
+        <button type="button" class="btn" data-action="back-to-import">${escapeHtml(text.backToImport)}</button>
+        <button
+          type="button"
+          class="btn btn-primary btn-lg"
+          data-action="accept-and-deploy"
+          ${state.units.length === 0 ? 'disabled' : ''}
+        >
+          ${escapeHtml(text.acceptAndDeploy)}
+        </button>
+      </div>
+    </section>
+  `;
+}
+
+function renderObjectivesSetupPanel(state           )         {
+  const text = UI_TEXT[state.lang];
+  const bySquare = new Map                  ();
+  for (const p of state.objectivePlacements) {
+    const existing = bySquare.get(p.square) ?? [];
+    existing.push(p.objectiveNumber);
+    bySquare.set(p.square, existing);
+  }
+
+  const cellsHtml = [1, 2, 3, 4, 5, 6]
+    .map((sq) => {
+      const objs = bySquare.get(sq) ?? [];
+      const markers = objs.map((n) => `<span class="obj-marker">#${n}</span>`).join('');
+      return `
+        <div class="obj-cell">
+          <span class="obj-square-label">${escapeHtml(text.objectiveSquareLabel(sq))}</span>
+          <div class="obj-markers">${markers || '<span class="verify-meta">—</span>'}</div>
+        </div>
+      `;
+    })
+    .join('');
+
+  return `
+    <section class="objectives-panel">
+      <div class="missions-header">
+        <span class="missions-title">${escapeHtml(text.objectivesSetupTitle)}</span>
+        <button type="button" class="btn btn-sm" data-action="roll-objectives">
+          ${escapeHtml(text.rollObjectivesBtn)}
+        </button>
+      </div>
+      <div class="objectives-grid">${cellsHtml}</div>
+    </section>
+  `;
+}
+function renderDeployPhase(state           )         {
+  const text = UI_TEXT[state.lang];
+  const reserveUnits = state.units.filter((u) => u.inAmbushReserve);
+  const reserveHtml =
+    reserveUnits.length > 0
+      ? `
+        <section class="ambush-panel">
+          <div class="missions-header">
+            <span class="missions-title">🪂 ${escapeHtml(text.ambushReserveTitle)} (${reserveUnits.length})</span>
+          </div>
+          <p class="helper" style="margin-bottom:8px">${escapeHtml(text.ambushReserveHelper)}</p>
+          <div class="ambush-list">
+            ${reserveUnits
+              .map(
+                (u) => `
+                  <div class="ambush-chip">
+                    <strong>${escapeHtml(u.name)}</strong> ${escapeHtml(formatProfileSummary(u))}
+                    <span class="badge badge-role">${escapeHtml(getRoleLabel(u.role, state.lang))}</span>
+                  </div>
+                `,
+              )
+              .join('')}
+          </div>
+        </section>
+      `
+      : '';
+
+  const columnsHtml = ZONES.map((zone) => {
+    const zoneUnits = state.units.filter((u) => !u.inAmbushReserve && u.zone === zone);
+    const cardsHtml =
+      zoneUnits.length === 0
+        ? `<div class="zone-empty">${escapeHtml(text.noUnitsInZone)}</div>`
+        : zoneUnits
+            .map((unit) => {
+              const isEmbarked = unit.embarkedInId !== null;
+              const canLeft = !isEmbarked && zone !== 'left';
+              const canRight = !isEmbarked && zone !== 'right';
+              return `
+                <article class="unit-card">
+                  <div class="unit-card-top">
+                    <span class="unit-name">${escapeHtml(unit.name)}</span>
+                    <span class="badge badge-role">${escapeHtml(getRoleLabel(unit.role, state.lang))}</span>
+                  </div>
+                  ${renderKeyTags(unit, state.lang)}
+                  ${renderTransportStatusBar(unit, state, false)}
+                  ${renderProfileBlocks(unit, state.lang, false)}
+                  <div class="unit-controls">
+                    <span class="verify-meta">${escapeHtml(isEmbarked ? text.movesWithTransport : text.moveZoneLabel)}</span>
+                    <div class="unit-controls-right">
+                      <button type="button" class="btn btn-sm" data-action="move-left" data-unit-id="${unit.id}" ${canLeft ? '' : 'disabled'} title="${escapeHtml(text.moveLeftTitle)}">←</button>
+                      <button type="button" class="btn btn-sm" data-action="move-right" data-unit-id="${unit.id}" ${canRight ? '' : 'disabled'} title="${escapeHtml(text.moveRightTitle)}">→</button>
+                    </div>
+                  </div>
+                </article>
+              `;
+            })
+            .join('');
+
+    return `
+      <div class="zone-column">
+        <div class="zone-header">
+          <h3>${escapeHtml(getZoneLabel(zone, state.lang))}</h3>
+          <span class="zone-count">${escapeHtml(text.unitsCount(zoneUnits.length))}</span>
+        </div>
+        <div class="unit-list">${cardsHtml}</div>
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <div class="control-bar">
+      <div class="actions-group">
+        <button type="button" class="btn" data-action="back-to-verify">${escapeHtml(text.backToVerify)}</button>
+        <button type="button" class="btn" data-action="reroll-deploy">${escapeHtml(text.rerollDeploy)}</button>
+      </div>
+      <div class="actions-group">
+        <span class="stat-chip">${escapeHtml(text.totalUnits)} <strong>${state.units.length}</strong></span>
+        <button type="button" class="btn btn-primary btn-lg" data-action="start-game">
+          ${escapeHtml(text.startGame)}
+        </button>
+      </div>
+    </div>
+
+    <div class="deploy-options">
+      <label class="checkbox-label">
+        <input
+          type="checkbox"
+          data-toggle-setting="missions"
+          ${state.missions.enabled ? 'checked' : ''}
+        />
+        ${escapeHtml(text.missionsToggleLabel)}
+      </label>
+      <label class="checkbox-label">
+        <input
+          type="checkbox"
+          data-toggle-setting="challenge"
+          ${state.missions.challengeBonusesEnabled ? 'checked' : ''}
+        />
+        ${escapeHtml(text.challengeToggleLabel)}
+      </label>
+      <label class="checkbox-label">
+        <input
+          type="checkbox"
+          data-toggle-setting="doctrines"
+          ${state.doctrinesEnabled ? 'checked' : ''}
+        />
+        ${escapeHtml(text.doctrineToggleLabel)}
+      </label>
+    </div>
+
+    ${renderObjectivesSetupPanel(state)}
+    ${reserveHtml}
+
+    <div class="zones-grid">${columnsHtml}</div>
+  `;
+}
+
+// --- ui-play.ts ---
+function renderDoctrineBanner(state           )         {
+  if (!state.doctrinesEnabled || !state.currentDoctrine) {
+    return '';
+  }
+  const text = UI_TEXT[state.lang];
+  const doc = state.currentDoctrine;
+  return `
+    <div class="doctrine-banner">
+      <div>
+        <span class="doctrine-label">${escapeHtml(text.doctrineBannerLabel)}:</span>
+        <strong>${escapeHtml(doc.title[state.lang])}</strong> —
+        <span>${escapeHtml(doc.effect[state.lang])}</span>
+      </div>
+      <button type="button" class="btn btn-sm" data-action="reroll-doctrine">
+        ${escapeHtml(text.rerollDoctrineBtn)}
+      </button>
+    </div>
+  `;
+}
+
+function renderMissionsPanel(state           )         {
+  if (!state.missions.enabled) {
+    return '';
+  }
+
+  const text = UI_TEXT[state.lang];
+  const lang = state.lang;
+  const { active, deck, playerVp, aiVp } = state.missions;
+  const canRefill = active.length < 3;
+
+  const cardsHtml =
+    active.length === 0
+      ? `<div class="zone-empty">${escapeHtml(text.noActiveMissions)}</div>`
+      : active
+          .map(({ card, rolledObjective }) => {
+            const rolledLine =
+              rolledObjective !== undefined
+                ? `<div class="mission-rolled">${escapeHtml(text.rolledObjectiveLabel(rolledObjective))}</div>`
+                : '';
+
+            const scoreButtons = card.options
+              .map(
+                (opt) => `
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    data-action="score-mission"
+                    data-card-code="${card.code}"
+                    data-winner="player"
+                    data-vp="${opt.vp}"
+                  >
+                    ${escapeHtml(text.playerScoreBtn(opt.vp))}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    data-action="score-mission"
+                    data-card-code="${card.code}"
+                    data-winner="ai"
+                    data-vp="${opt.vp}"
+                  >
+                    ${escapeHtml(text.aiScoreBtn(opt.vp))}
+                  </button>
+                `,
+              )
+              .join('');
+
+            const mulliganBtn =
+              state.round === 1
+                ? `<button type="button" class="btn btn-sm" data-action="mulligan-mission" data-card-code="${card.code}">${escapeHtml(text.mulliganBtn)}</button>`
+                : '';
+
+            return `
+              <article class="mission-card">
+                <div>
+                  <div class="mission-card-top">
+                    <span class="mission-name">${escapeHtml(card.title)}</span>
+                    <span class="mission-code">#${escapeHtml(card.code)}</span>
+                  </div>
+                  ${rolledLine}
+                  <div class="mission-condition">${escapeHtml(card.condition[lang])}</div>
+                </div>
+                <div class="mission-actions">
+                  ${scoreButtons}
+                  ${mulliganBtn}
+                  <button
+                    type="button"
+                    class="btn btn-danger btn-sm"
+                    data-action="discard-mission"
+                    data-card-code="${card.code}"
+                  >
+                    ${escapeHtml(text.discardBtn)}
+                  </button>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+
+  return `
+    <section class="missions-panel">
+      <div class="missions-header">
+        <div class="missions-title">
+          <span>${escapeHtml(text.missionsPanelTitle)}</span>
+          <span class="zone-count">${escapeHtml(text.deckCount(deck.length))}</span>
+        </div>
+        <div class="vp-tracker">
+          <div class="vp-pill vp-player">
+            <span>${escapeHtml(text.playersLabel)} <strong>${playerVp} VP</strong></span>
+            <button type="button" class="vp-btn" data-action="vp-delta" data-side="player" data-delta="-1">-</button>
+            <button type="button" class="vp-btn" data-action="vp-delta" data-side="player" data-delta="1">+</button>
+          </div>
+          <div class="vp-pill vp-ai">
+            <span>${escapeHtml(text.aiLabel)} <strong>${aiVp} VP</strong></span>
+            <button type="button" class="vp-btn" data-action="vp-delta" data-side="ai" data-delta="-1">-</button>
+            <button type="button" class="vp-btn" data-action="vp-delta" data-side="ai" data-delta="1">+</button>
+          </div>
+          <button
+            type="button"
+            class="btn btn-sm"
+            data-action="refill-missions"
+            ${canRefill ? '' : 'disabled'}
+          >
+            ${escapeHtml(text.refillMissionsBtn)}
+          </button>
+        </div>
+      </div>
+      <div class="missions-grid">${cardsHtml}</div>
+    </section>
+  `;
+}
+
+function renderAmbushReserveBar(state           )         {
+  const reserveUnits = state.units.filter(
+    (u) => u.inAmbushReserve && u.activity !== 'destroyed',
+  );
+  if (reserveUnits.length === 0) {
+    return '';
+  }
+  const text = UI_TEXT[state.lang];
+  const chips = reserveUnits
+    .map(
+      (u) => `
+        <div class="ambush-chip">
+          <span><strong>${escapeHtml(u.name)}</strong> ${escapeHtml(formatProfileSummary(u))}</span>
+          <button type="button" class="btn btn-sm" data-action="deploy-ambush-now" data-unit-id="${u.id}">
+            ${escapeHtml(text.deployAmbushBtn)}
+          </button>
+        </div>
+      `,
+    )
+    .join('');
+
+  return `
+    <section class="ambush-panel">
+      <div class="missions-header">
+        <span class="missions-title">🪂 ${escapeHtml(text.ambushReserveTitle)} (${reserveUnits.length})</span>
+      </div>
+      <div class="ambush-list">${chips}</div>
+    </section>
+  `;
+}
+
+function renderPlayBanner(state           )         {
+  const text = UI_TEXT[state.lang];
+  const living = countLivingUnits(state.units);
+  const ready = countRemainingReadyUnits(state.units);
+
+  if (living === 0) {
+    return `<div class="alert alert-danger">${text.allAiDestroyed}</div>`;
+  }
+
+  const activeUnit = state.units.find((u) => u.activity === 'active');
+  if (activeUnit) {
+    const zoneLabel = getZoneLabel(activeUnit.zone, state.lang);
+    const guidance = buildTacticalGuidance(activeUnit, state);
+    const poolInfo =
+      state.lastDraw && state.lastDraw.unitId === activeUnit.id && state.lastDraw.pool === 'shaken'
+        ? `<span class="badge badge-shaken">${escapeHtml(text.poolShaken)}</span>`
+        : '';
+    const endgameBadge = guidance.isEndgame
+      ? `<span class="badge badge-destroyed">${escapeHtml(text.endgameBadge)}</span>`
+      : '';
+    const weapons = activeUnit.profiles.map((p) => p.weapons).filter(Boolean).join(' | ');
+
+    const challengeHtml = guidance.challengeBonus
+      ? `<div class="challenge-callout">⚡ ${escapeHtml(guidance.challengeBonus)}</div>`
+      : '';
+
+    let casterHtml = '';
+    if (guidance.casterLevel !== null) {
+      const roll =
+        state.lastCasterRoll && state.lastCasterRoll.unitId === activeUnit.id
+          ? `<span class="caster-roll-result">${escapeHtml(text.casterRollResultText(state.lastCasterRoll.d3, state.lastCasterRoll.casterLevel, state.lastCasterRoll.total))}</span>`
+          : '';
+      casterHtml = `
+        <div class="caster-roll-box">
+          <button
+            type="button"
+            class="btn btn-sm"
+            data-action="roll-caster-spell"
+            data-unit-id="${activeUnit.id}"
+            data-caster-level="${guidance.casterLevel}"
+          >
+            ${escapeHtml(text.rollCasterSpellBtn(guidance.casterLevel))}
+          </button>
+          ${roll}
+        </div>
+      `;
+    }
+
+    const stepsHtml = guidance.actionSteps
+      .map((step) => `<li>${escapeHtml(step)}</li>`)
+      .join('');
+    const targetsHtml = guidance.targetPriorities
+      .map((item) => `<li>${escapeHtml(item)}</li>`)
+      .join('');
+    const remindersHtml =
+      guidance.specialReminders.length > 0
+        ? `<div class="tactical-note"><strong>${escapeHtml(text.unitRulesPrefix)}</strong> ${guidance.specialReminders.map((r) => escapeHtml(r)).join(' • ')}</div>`
+        : '';
+    const missionsHtml =
+      guidance.missionDirectives.length > 0
+        ? `<div class="tactical-note"><strong>${escapeHtml(text.activeMissionsPrefix)}</strong><ul class="tactical-list">${guidance.missionDirectives.map((d) => `<li>${escapeHtml(d)}</li>`).join('')}</ul></div>`
+        : '';
+
+    return `
+      <div class="active-banner">
+        <div class="active-banner-header">
+          <div class="active-banner-main">
+            <span class="active-banner-label">${escapeHtml(text.activeAiUnitHeader(zoneLabel))}</span>
+            <span class="active-banner-title">${escapeHtml(activeUnit.name)} ${escapeHtml(formatProfileSummary(activeUnit))}</span>
+            ${weapons ? `<span class="active-banner-weapons">${renderWeaponsWithTips(weapons, state.lang)}</span>` : ''}
+          </div>
+          <div class="actions-group">
+            <span class="badge badge-role">${escapeHtml(text.roleBadgePrefix)} ${escapeHtml(guidance.roleLabel)}</span>
+            ${poolInfo}
+            ${endgameBadge}
+            ${ready === 0 ? `<span class="badge badge-activated">${escapeHtml(text.lastUnitInRound)}</span>` : ''}
+          </div>
+        </div>
+
+        ${challengeHtml}
+        ${casterHtml}
+
+        <div class="tactical-grid">
+          <div class="tactical-box">
+            <h4>${escapeHtml(text.moveAndActionTitle(guidance.roleLabel))}</h4>
+            <ol class="tactical-list">${stepsHtml}</ol>
+            <div class="tactical-note">
+              <div>${escapeHtml(guidance.corridorRule)}</div>
+              <div style="margin-top:4px">${escapeHtml(guidance.antiBottleneckRule)}</div>
+            </div>
+          </div>
+
+          <div class="tactical-box">
+            <h4>${escapeHtml(text.targetAndMissionsTitle)}</h4>
+            <ul class="tactical-list">${targetsHtml}</ul>
+            ${remindersHtml}
+            ${missionsHtml}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  if (ready === 0) {
+    return `<div class="alert alert-success">${text.roundDoneBanner(state.round)}</div>`;
+  }
+
+  return `<div class="alert alert-info">${text.roundReadyBanner(state.round)}</div>`;
+}
+
+function renderPlayUnitCard(unit      , state           )         {
+  const text = UI_TEXT[state.lang];
+  const activityBadgeClass = `badge-${unit.activity}`;
+  const shakenBadge =
+    unit.morale === 'shaken' ? '<span class="badge badge-shaken">⚠ Shaken</span>' : '';
+  const isEmbarked = unit.embarkedInId !== null;
+  const canLeft = !isEmbarked && unit.zone !== 'left';
+  const canRight = !isEmbarked && unit.zone !== 'right';
+  const isDestroyed = unit.activity === 'destroyed';
+
+  const activityOptions                  = ['ready', 'active', 'activated', 'destroyed'];
+  const optionsHtml = activityOptions
+    .map(
+      (opt) =>
+        `<option value="${opt}" ${unit.activity === opt ? 'selected' : ''}>${escapeHtml(getActivityLabel(opt, state.lang))}</option>`,
+    )
+    .join('');
+
+  return `
+    <article class="unit-card state-${unit.activity}">
+      <div class="unit-card-top">
+        <span class="unit-name">${escapeHtml(unit.name)}</span>
+        <div class="unit-badges">
+          <span class="badge badge-role">${escapeHtml(getRoleLabel(unit.role, state.lang))}</span>
+          ${shakenBadge}
+          <span class="badge ${activityBadgeClass}">${escapeHtml(getActivityLabel(unit.activity, state.lang))}</span>
+        </div>
+      </div>
+
+      ${renderKeyTags(unit, state.lang)}
+      ${renderTransportStatusBar(unit, state, !isDestroyed)}
+      ${renderProfileBlocks(unit, state.lang, true)}
+
+      <div class="unit-controls">
+        <div class="unit-controls-left">
+          <select
+            class="activity-select"
+            aria-label="${escapeHtml(text.activityAriaLabel)}"
+            data-change-activity="${unit.id}"
+          >
+            ${optionsHtml}
+          </select>
+          <button
+            type="button"
+            class="btn btn-sm ${unit.morale === 'shaken' ? 'btn-morale-shaken' : ''}"
+            data-action="toggle-morale"
+            data-unit-id="${unit.id}"
+            title="${escapeHtml(text.moraleToggleTitle)}"
+          >
+            ${escapeHtml(getMoraleLabel(unit.morale, state.lang))}
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm ${isDestroyed ? '' : 'btn-danger'}"
+            data-action="toggle-destroyed"
+            data-unit-id="${unit.id}"
+            title="${escapeHtml(isDestroyed ? text.restoreUnitTitle : text.destroyUnitTitle)}"
+          >
+            ${escapeHtml(isDestroyed ? text.restoreUnit : text.destroyUnit)}
+          </button>
+        </div>
+        <div class="unit-controls-right">
+          <button type="button" class="btn btn-sm" data-action="move-left" data-unit-id="${unit.id}" ${canLeft ? '' : 'disabled'} title="${escapeHtml(text.moveLeftTitle)}">←</button>
+          <button type="button" class="btn btn-sm" data-action="move-right" data-unit-id="${unit.id}" ${canRight ? '' : 'disabled'} title="${escapeHtml(text.moveRightTitle)}">→</button>
+        </div>
+      </div>
+    </article>
+  `;
+}
+function renderPlayPhase(
+  state           ,
+  canUndo         ,
+  infoAlert        ,
+)         {
+  const text = UI_TEXT[state.lang];
+  const readyCount = countRemainingReadyUnits(state.units);
+  const livingCount = countLivingUnits(state.units);
+  const endRoundEnabled = canEndRound(state.units);
+  const activeUnit = state.units.find((u) => u.activity === 'active');
+
+  const columnsHtml = ZONES.map((zone        ) => {
+    const zoneUnits = state.units.filter((u) => !u.inAmbushReserve && u.zone === zone);
+    const zoneReady = zoneUnits.filter((u) => u.activity === 'ready').length;
+    const zoneAlive = zoneUnits.filter((u) => u.activity !== 'destroyed').length;
+    const isHighlighted = activeUnit?.zone === zone;
+
+    const cardsHtml =
+      zoneUnits.length === 0
+        ? `<div class="zone-empty">${escapeHtml(text.noUnitsInZone)}</div>`
+        : zoneUnits.map((unit) => renderPlayUnitCard(unit, state)).join('');
+
+    return `
+      <div class="zone-column ${isHighlighted ? 'is-highlighted-zone' : ''}">
+        <div class="zone-header">
+          <h3>${escapeHtml(getZoneLabel(zone, state.lang))}</h3>
+          <span class="zone-count">${escapeHtml(text.zoneHeaderStats(zoneReady, zoneAlive))}</span>
+        </div>
+        <div class="unit-list">${cardsHtml}</div>
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <div class="control-bar">
+      <div class="actions-group">
+        <span class="round-badge">${escapeHtml(text.roundLabel(state.round))}</span>
+        <span class="stat-chip">${escapeHtml(text.readyCounter)} <strong>${readyCount}</strong></span>
+        <span class="stat-chip">${escapeHtml(text.aliveCounter)} <strong>${livingCount} / ${state.units.length}</strong></span>
+      </div>
+      <div class="actions-group">
+        <button
+          type="button"
+          class="btn btn-primary btn-lg"
+          data-action="draw-ai"
+          ${readyCount === 0 ? 'disabled' : ''}
+        >
+          ${escapeHtml(text.drawAiBtn)}
+        </button>
+        <button
+          type="button"
+          class="btn ${endRoundEnabled ? 'btn-success' : ''} btn-lg"
+          data-action="end-round"
+          ${endRoundEnabled ? '' : 'disabled'}
+        >
+          ${escapeHtml(text.endRoundBtn)}
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm"
+          data-action="undo"
+          ${canUndo ? '' : 'disabled'}
+        >
+          ${escapeHtml(text.undoBtn)}
+        </button>
+        <button type="button" class="btn btn-danger btn-sm" data-action="reset-game">
+          ${escapeHtml(text.newGameBtn)}
+        </button>
+      </div>
+    </div>
+
+    ${renderDoctrineBanner(state)}
+    ${renderMissionsPanel(state)}
+    ${renderAmbushReserveBar(state)}
+
+    ${
+      infoAlert
+        ? `<div class="alert alert-warning actions-row"><span>⚠️ ${escapeHtml(infoAlert)}</span><button type="button" class="btn btn-sm" data-action="dismiss-alert">OK</button></div>`
+        : ''
+    }
+
+    ${renderPlayBanner(state)}
+
+    <div class="zones-grid">${columnsHtml}</div>
+  `;
+}
+
+// --- app.ts ---
+const SAMPLE_ROSTER = `++ Blessed Sisters (v3.6.1) [GF 2000pts] [10 Units] ++
+
+Celestial High Sister [1] Q3+ D4+ | 65pts | Hero, Tough(3), Devout, Armor(3+)
+Hand Weapon (A3)
+
+Fanatic Superior [1] Q5+ D5+ | 80pts | Devout, Fearless, Hero, Piercing Charge, Tough(3), Fast Aura
+Great Chain-Sword (A4, Shred)
+| Joined to:
+Fanatic Sisters [10] Q5+ D5+ | 150pts | 10x Fearless, 10x Devout, 10x Piercing Charge
+10x Dual Arc-Flails (A2)
+
+Warrior Sisters [10] Q4+ D4+ | 265pts | 10x Devout, Regeneration Aura
+8x Battle Rifle (24", A1), 10x Strike (A1), 2x Heavy Machinegun (30", A3, AP(1))
+
+Warrior Sisters [10] Q4+ D4+ | 245pts | 10x Devout, Regeneration Aura
+8x Battle Rifle (24", A1), 10x Strike (A1), 2x Heavy Flamer (12", A1, AP(1), Blast(3), Reliable)
+
+Assault Sisters [10] Q4+ D4+ | 390pts | 10x Flying, 10x Devout, 10x Furious
+8x Pistol (12", A1, Assault), 10x Energy Sword (A1, Rending), 2x Burst Plasma Pistol (12", A2, AP(2), Assault)
+
+Vanguard Snipers [3] Q4+ D4+ | 130pts | 3x Scout, 3x Strider, 3x Devout, 3x Stealth
+3x Strike (A1), 3x Sniper Rifle (30", A1, AP(1), Reliable, Takedown)
+
+Vanguard Snipers [3] Q4+ D4+ | 125pts | 3x Scout, 3x Strider, 3x Devout, 3x Stealth
+3x Flame-Sniper Carbine (18", A1, Blast(3), Reliable), 3x Strike (A1)
+
+Biker Fanatics [6] Q5+ D5+ | 300pts | 6x Fast, 6x Fearless, Tough(3), 6x Devout, 6x Piercing Charge
+6x Assault Bike-Rifle (12", A2, Assault), 6x Chain-Sword (A1, Shred)
+
+Exo-Suit [1] Q4+ D3+ | 100pts | Fear(1), Tough(6), Devout
+Energy Mace (A1, AP(1), Blast(3)), Stomp (A2, AP(1))
+
+APC [1] Q4+ D3+ | 150pts | Devout, Fast, Tough(6), Transport(11)
+Hull Burst Cyclic Rifle (18", A3, Ignores Cover, Surge), Overrun (A2, Thrust)`;
+
+const MAX_UNDO_HISTORY = 30;
+
+let state            = createInitialGameState('pl');
+let undoStack              = [];
+let rawRosterDraft = '';
+let importError = '';
+let infoAlert = '';
+
+function t() {
+  return UI_TEXT[state.lang];
+}
+
+function pushUndoSnapshot()       {
+  const snapshot = JSON.parse(JSON.stringify(state))             ;
+  undoStack.push(snapshot);
+  if (undoStack.length > MAX_UNDO_HISTORY) {
+    undoStack.shift();
+  }
+}
+
+function render()       {
+  hideRuleTooltip();
+  document.documentElement.lang = state.lang;
+  const root = document.getElementById('app');
+  if (!root) {
+    return;
+  }
+
+  let bodyHtml = '';
+  if (state.phase === 'import') {
+    bodyHtml = renderImportPhase(state, rawRosterDraft, importError);
+  } else if (state.phase === 'verify') {
+    bodyHtml = renderVerifyPhase(state);
+  } else if (state.phase === 'deploy') {
+    bodyHtml = renderDeployPhase(state);
+  } else {
+    bodyHtml = renderPlayPhase(state, undoStack.length > 0, infoAlert);
+  }
+
+  root.innerHTML = `${renderHeader(state)}<main>${bodyHtml}</main>`;
+}
+
+function handleAction(button             )       {
+  const action = button.getAttribute('data-action');
+  const unitId = button.getAttribute('data-unit-id');
+  if (!action) return;
+
+  switch (action) {
+    case 'set-lang': {
+      const nextLang = button.getAttribute('data-lang')                   ;
+      if (nextLang !== 'pl' && nextLang !== 'en') return;
+      state = { ...state, lang: nextLang };
+      importError = '';
+      render();
+      break;
+    }
+    case 'load-sample': {
+      rawRosterDraft = SAMPLE_ROSTER;
+      importError = '';
+      render();
+      break;
+    }
+    case 'clear-import': {
+      rawRosterDraft = '';
+      importError = '';
+      render();
+      break;
+    }
+    case 'parse-roster': {
+      const textarea = document.getElementById('roster-textarea')                              ;
+      rawRosterDraft = textarea ? textarea.value : rawRosterDraft;
+      const parsed = parseArmyForgeRoster(rawRosterDraft, state.lang);
+      if (parsed.units.length === 0) {
+        importError = parsed.warnings[0] ?? t().parseEmptyFallback;
+        render();
+        return;
+      }
+      importError = '';
+      state = {
+        ...state,
+        phase: 'verify',
+        rosterTitle: parsed.title,
+        expectedUnitCount: parsed.expectedUnitCount,
+        parseWarnings: parsed.warnings,
+        units: parsed.units,
+        round: 1,
+        lastDraw: null,
+      };
+      render();
+      break;
+    }
+    case 'back-to-import': {
+      state = { ...state, phase: 'import' };
+      render();
+      break;
+    }
+    case 'delete-unit': {
+      if (!unitId) return;
+      state = {
+        ...state,
+        units: state.units
+          .filter((u) => u.id !== unitId)
+          .map((u) => (u.embarkedInId === unitId ? { ...u, embarkedInId: null } : u)),
+      };
+      render();
+      break;
+    }
+    case 'add-unit': {
+      const nameInput = document.getElementById('new-unit-name')                           ;
+      const weaponsInput = document.getElementById('new-unit-weapons')                           ;
+      const name = nameInput?.value.trim() ?? '';
+      if (!name) {
+        nameInput?.focus();
+        return;
+      }
+      state = {
+        ...state,
+        units: [...state.units, createManualUnit(name, weaponsInput?.value ?? '')],
+      };
+      render();
+      break;
+    }
+    case 'accept-and-deploy': {
+      if (state.units.length === 0) return;
+      state = {
+        ...state,
+        phase: 'deploy',
+        units: deployRandomly(state.units),
+        objectivePlacements: rollObjectiveSetup(6),
+        round: 1,
+        lastDraw: null,
+      };
+      render();
+      break;
+    }
+    case 'back-to-verify': {
+      state = { ...state, phase: 'verify' };
+      render();
+      break;
+    }
+    case 'reroll-deploy': {
+      state = { ...state, units: deployRandomly(state.units) };
+      render();
+      break;
+    }
+    case 'roll-objectives': {
+      state = { ...state, objectivePlacements: rollObjectiveSetup(6) };
+      render();
+      break;
+    }
+    case 'start-game': {
+      undoStack = [];
+      infoAlert = '';
+      state = {
+        ...state,
+        phase: 'play',
+        round: 1,
+        lastDraw: null,
+        lastCasterRoll: null,
+        missions: startMissionDeck(state.missions),
+        currentDoctrine: state.doctrinesEnabled ? drawRoundDoctrine() : null,
+      };
+      render();
+      break;
+    }
+    case 'undo': {
+      const prev = undoStack.pop();
+      if (!prev) return;
+      state = { ...prev, lang: state.lang };
+      infoAlert = '';
+      render();
+      break;
+    }
+    case 'move-left': {
+      if (!unitId) return;
+      if (state.phase === 'play') pushUndoSnapshot();
+      state = { ...state, units: stepUnitZone(state.units, unitId, -1) };
+      render();
+      break;
+    }
+    case 'move-right': {
+      if (!unitId) return;
+      if (state.phase === 'play') pushUndoSnapshot();
+      state = { ...state, units: stepUnitZone(state.units, unitId, 1) };
+      render();
+      break;
+    }
+    case 'draw-ai': {
+      pushUndoSnapshot();
+      const result = drawNextAiActivation(state);
+      state = { ...result.state, lastCasterRoll: null };
+      render();
+      break;
+    }
+    case 'end-round': {
+      if (!canEndRound(state.units)) return;
+      pushUndoSnapshot();
+      const ambushIdsBefore = new Set(
+        state.units
+          .filter((u) => u.inAmbushReserve && u.activity !== 'destroyed')
+          .map((u) => u.id),
+      );
+      state = endRound(state);
+      if (ambushIdsBefore.size > 0 && state.round >= 2) {
+        const deployedList = state.units
+          .filter((u) => ambushIdsBefore.has(u.id))
+          .map((u) => `${u.name} (${getZoneLabel(u.zone, state.lang)})`)
+          .join(', ');
+        if (deployedList) {
+          infoAlert = t().ambushDeployedBanner(deployedList);
+        }
+      }
+      render();
+      break;
+    }
+    case 'deploy-ambush-now': {
+      if (!unitId) return;
+      pushUndoSnapshot();
+      state = { ...state, units: deployAmbushUnit(state.units, unitId) };
+      render();
+      break;
+    }
+    case 'reroll-doctrine': {
+      pushUndoSnapshot();
+      state = { ...state, currentDoctrine: drawRoundDoctrine() };
+      render();
+      break;
+    }
+    case 'roll-caster-spell': {
+      if (!unitId) return;
+      const level = Number.parseInt(button.getAttribute('data-caster-level') ?? '1', 10);
+      state = { ...state, lastCasterRoll: rollCasterSpell(unitId, level) };
+      render();
+      break;
+    }
+    case 'toggle-morale': {
+      if (!unitId) return;
+      const unit = state.units.find((u) => u.id === unitId);
+      if (!unit) return;
+      pushUndoSnapshot();
+      const nextMorale = unit.morale === 'normal' ? 'shaken' : 'normal';
+      state = { ...state, units: setUnitMorale(state.units, unitId, nextMorale) };
+      render();
+      break;
+    }
+    case 'toggle-destroyed': {
+      if (!unitId) return;
+      const unit = state.units.find((u) => u.id === unitId);
+      if (!unit) return;
+      pushUndoSnapshot();
+      const nextActivity                = unit.activity === 'destroyed' ? 'ready' : 'destroyed';
+      if (nextActivity === 'destroyed') {
+        const passengers = state.units.filter((u) => u.embarkedInId === unitId);
+        if (passengers.length > 0) {
+          infoAlert = t().transportDestroyedAlert(
+            unit.name,
+            passengers.map((p) => p.name).join(', '),
+          );
+        }
+      }
+      state = { ...state, units: setUnitActivity(state.units, unitId, nextActivity) };
+      render();
+      break;
+    }
+    case 'disembark-unit': {
+      if (!unitId) return;
+      pushUndoSnapshot();
+      state = { ...state, units: disembarkUnit(state.units, unitId) };
+      render();
+      break;
+    }
+    case 'disembark-transport': {
+      if (!unitId) return;
+      pushUndoSnapshot();
+      state = { ...state, units: disembarkAllFromTransport(state.units, unitId) };
+      render();
+      break;
+    }
+    case 'dismiss-alert': {
+      infoAlert = '';
+      render();
+      break;
+    }
+    case 'score-mission': {
+      const code = button.getAttribute('data-card-code');
+      const winner = button.getAttribute('data-winner')                          ;
+      const vp = Number.parseInt(button.getAttribute('data-vp') ?? '0', 10);
+      if (!code || !winner || !Number.isFinite(vp)) return;
+      pushUndoSnapshot();
+      state = { ...state, missions: scoreMissionCard(state.missions, code, winner, vp) };
+      render();
+      break;
+    }
+    case 'discard-mission': {
+      const code = button.getAttribute('data-card-code');
+      if (!code) return;
+      pushUndoSnapshot();
+      state = { ...state, missions: discardMissionCard(state.missions, code, false) };
+      render();
+      break;
+    }
+    case 'mulligan-mission': {
+      const code = button.getAttribute('data-card-code');
+      if (!code) return;
+      pushUndoSnapshot();
+      state = { ...state, missions: discardMissionCard(state.missions, code, true) };
+      render();
+      break;
+    }
+    case 'refill-missions': {
+      pushUndoSnapshot();
+      state = { ...state, missions: drawUpToThree(state.missions) };
+      render();
+      break;
+    }
+    case 'vp-delta': {
+      const side = button.getAttribute('data-side')                          ;
+      const delta = Number.parseInt(button.getAttribute('data-delta') ?? '0', 10);
+      if (!side || !Number.isFinite(delta)) return;
+      pushUndoSnapshot();
+      state = { ...state, missions: adjustVp(state.missions, side, delta) };
+      render();
+      break;
+    }
+    case 'reset-game': {
+      const ok = window.confirm(t().confirmReset);
+      if (!ok) return;
+      state = createInitialGameState(state.lang);
+      undoStack = [];
+      rawRosterDraft = '';
+      importError = '';
+      infoAlert = '';
+      render();
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+function attachEvents()       {
+  const root = document.getElementById('app');
+  if (!root) return;
+
+  root.addEventListener('click', (event) => {
+    const target = event.target                      ;
+    const button = target?.closest             ('[data-action]');
+    if (button) handleAction(button);
+  });
+
+  root.addEventListener('input', (event) => {
+    const target = event.target                                                 ;
+    if (!target) return;
+
+    if (target.id === 'roster-textarea') {
+      rawRosterDraft = target.value;
+      return;
+    }
+
+    const editNameId = target.getAttribute('data-edit-name');
+    if (editNameId) {
+      state = {
+        ...state,
+        units: state.units.map((u) => (u.id === editNameId ? { ...u, name: target.value } : u)),
+      };
+      return;
+    }
+
+    const editWeaponsId = target.getAttribute('data-edit-weapons');
+    if (editWeaponsId) {
+      state = {
+        ...state,
+        units: state.units.map((u) => {
+          if (u.id !== editWeaponsId || u.profiles.length !== 1) return u;
+          return { ...u, profiles: [{ ...u.profiles[0], weapons: target.value }] };
+        }),
+      };
+    }
+  });
+
+  root.addEventListener('change', (event) => {
+    const target = event.target                                               ;
+    if (!target) return;
+
+    const activityUnitId = target.getAttribute('data-change-activity');
+    if (activityUnitId) {
+      pushUndoSnapshot();
+      const nextActivity = target.value                 ;
+      if (nextActivity === 'destroyed') {
+        const unit = state.units.find((u) => u.id === activityUnitId);
+        const passengers = state.units.filter((u) => u.embarkedInId === activityUnitId);
+        if (unit && passengers.length > 0) {
+          infoAlert = t().transportDestroyedAlert(
+            unit.name,
+            passengers.map((p) => p.name).join(', '),
+          );
+        }
+      }
+      state = { ...state, units: setUnitActivity(state.units, activityUnitId, nextActivity) };
+      render();
+      return;
+    }
+
+    const assignTransportId = target.getAttribute('data-assign-passenger');
+    if (assignTransportId) {
+      const passengerId = target.value ? target.value : null;
+      state = { ...state, units: setTransportPassenger(state.units, assignTransportId, passengerId) };
+      render();
+      return;
+    }
+
+    const roleUnitId = target.getAttribute('data-change-role');
+    if (roleUnitId) {
+      state = { ...state, units: setUnitRole(state.units, roleUnitId, target.value                ) };
+      return;
+    }
+
+    const toggleSetting = target.getAttribute('data-toggle-setting');
+    if (toggleSetting && target instanceof HTMLInputElement) {
+      if (toggleSetting === 'missions') {
+        state = { ...state, missions: { ...state.missions, enabled: target.checked } };
+      } else if (toggleSetting === 'challenge') {
+        state = {
+          ...state,
+          missions: { ...state.missions, challengeBonusesEnabled: target.checked },
+        };
+      } else if (toggleSetting === 'doctrines') {
+        state = { ...state, doctrinesEnabled: target.checked };
+      }
+    }
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  attachEvents();
+  attachTooltipEvents(() => state.lang);
+  render();
+});
+})();
+  </script>
+</body>
+</html>
