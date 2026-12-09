@@ -6,7 +6,8 @@ import type {
   GameState,
   Language,
   MoraleState,
-  ObjectivePlacement,
+  ObjectiveMarker,
+  ObjectiveOwner,
   Rng,
   TacticalRole,
   Unit,
@@ -39,6 +40,31 @@ function pickRandomIndex(length: number, rng: Rng): number {
   return Math.floor(clamped * length);
 }
 
+export function createInitialObjectives(): ObjectiveMarker[] {
+  return [
+    { number: 1, zone: 'left', row: 'ai', owner: 'neutral' },
+    { number: 2, zone: 'center', row: 'ai', owner: 'neutral' },
+    { number: 3, zone: 'right', row: 'ai', owner: 'neutral' },
+    { number: 4, zone: 'left', row: 'player', owner: 'neutral' },
+    { number: 5, zone: 'center', row: 'player', owner: 'neutral' },
+    { number: 6, zone: 'right', row: 'player', owner: 'neutral' },
+  ];
+}
+
+export function cycleObjectiveOwner(
+  objectives: ObjectiveMarker[],
+  objectiveNumber: number,
+): ObjectiveMarker[] {
+  const order: ObjectiveOwner[] = ['neutral', 'ai', 'player'];
+  return objectives.map((obj) => {
+    if (obj.number !== objectiveNumber) {
+      return obj;
+    }
+    const nextOwner = order[(order.indexOf(obj.owner) + 1) % order.length];
+    return { ...obj, owner: nextOwner };
+  });
+}
+
 export function createInitialGameState(lang: Language = 'pl'): GameState {
   return {
     lang,
@@ -52,24 +78,9 @@ export function createInitialGameState(lang: Language = 'pl'): GameState {
     missions: createInitialMissionState(true, false),
     doctrinesEnabled: false,
     currentDoctrine: null,
-    objectivePlacements: [],
+    objectives: createInitialObjectives(),
     lastCasterRoll: null,
   };
-}
-
-export function rollObjectiveSetup(count = 6, rng: Rng = Math.random): ObjectivePlacement[] {
-  const squares = [1, 2, 3, 4, 5, 6];
-  for (let i = squares.length - 1; i > 0; i -= 1) {
-    const j = pickRandomIndex(i + 1, rng);
-    const tmp = squares[i];
-    squares[i] = squares[j];
-    squares[j] = tmp;
-  }
-  const placements: ObjectivePlacement[] = [];
-  for (let i = 0; i < Math.min(count, 6); i += 1) {
-    placements.push({ objectiveNumber: i + 1, square: squares[i] });
-  }
-  return placements;
 }
 
 export function deployAmbushUnit(

@@ -98,9 +98,13 @@ export interface RoundDoctrine {
   effect: LocalizedText;
 }
 
-export interface ObjectivePlacement {
-  objectiveNumber: number;
-  square: number; // 1..6 (3 columns x 2 rows)
+export type ObjectiveOwner = 'neutral' | 'ai' | 'player';
+
+export interface ObjectiveMarker {
+  number: number;
+  zone: ZoneId;
+  row: 'ai' | 'player';
+  owner: ObjectiveOwner;
 }
 
 export interface CasterRollResult {
@@ -137,7 +141,7 @@ export interface GameState {
   missions: MissionDeckState;
   doctrinesEnabled: boolean;
   currentDoctrine: RoundDoctrine | null;
-  objectivePlacements: ObjectivePlacement[];
+  objectives: ObjectiveMarker[];
   lastCasterRoll: CasterRollResult | null;
 }
 

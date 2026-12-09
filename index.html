@@ -829,6 +829,74 @@ select:focus {
   color: #ffffff;
 }
 
+.obj-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #101620;
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.obj-btn:hover {
+  border-color: #5b7496;
+}
+
+.obj-btn.owner-ai {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.65);
+}
+
+.obj-btn.owner-ai .obj-owner-pill {
+  background: var(--active);
+  color: #111827;
+}
+
+.obj-btn.owner-player {
+  background: rgba(59, 130, 246, 0.18);
+  border-color: rgba(59, 130, 246, 0.7);
+}
+
+.obj-btn.owner-player .obj-owner-pill {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.obj-btn.is-mission-obj {
+  box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.6);
+}
+
+.obj-btn-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.obj-zone-mini {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.obj-star {
+  color: #facc15;
+  font-size: 0.9rem;
+}
+
+.obj-owner-pill {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+}
+
 /* Ambush reserve */
 .ambush-panel {
   border-color: rgba(168, 85, 247, 0.5);
@@ -1322,9 +1390,12 @@ const UI_TEXT                                 = {
     doctrineToggleLabel: 'Doktryna Rundy (losowa postawa taktyczna AI na każdą rundę)',
     doctrineBannerLabel: 'Doktryna Rundy AI',
     rerollDoctrineBtn: '🎲 Przelosuj',
-    objectivesSetupTitle: 'Generator znaczników AI (siatka 6 pól, znaczniki 1–6)',
-    rollObjectivesBtn: '🎲 Wylosuj znaczniki (1–6)',
-    objectiveSquareLabel: (sq) => `Pole ${sq}`,
+    objectivesSetupTitle: 'Stały układ znaczników (1–6) względem 3 stref AI',
+    objectivesFixedHelper:
+      'Górny rząd (bliżej AI): #1 Lewa, #2 Środek, #3 Prawa • Dolny rząd (bliżej Graczy): #4 Lewa, #5 Środek, #6 Prawa.',
+    objectivesPlayTitle: 'Kontrola znaczników na stole (1–6)',
+    objectivesPlayHint: 'Kliknij znacznik, aby zmienić właściciela (Neutralny → AI → Gracze) — AI dostosuje ruch!',
+    objectiveOwners: { neutral: 'Neutralny', ai: 'AI', player: 'Gracze' },
     rollCasterSpellBtn: (level) => `🎲 Losuj czar (D3+${level})`,
     casterRollResultText: (d3, level, total) =>
       `Wylosowano czar #${total} (D3=${d3} + Caster ${level}). Jeśli brak celu/tokenów — przejdź do kolejnego czaru z listy.`,
@@ -1434,9 +1505,12 @@ const UI_TEXT                                 = {
     doctrineToggleLabel: 'Round Doctrine (random AI tactical stance each round)',
     doctrineBannerLabel: 'AI Round Doctrine',
     rerollDoctrineBtn: '🎲 Re-roll',
-    objectivesSetupTitle: 'AI Objectives Setup (6-square grid, Objectives 1–6)',
-    rollObjectivesBtn: '🎲 Roll Objectives (1–6)',
-    objectiveSquareLabel: (sq) => `Square ${sq}`,
+    objectivesSetupTitle: 'Fixed Objectives Layout (1–6) aligned with 3 AI Zones',
+    objectivesFixedHelper:
+      'Top row (AI side): #1 Left, #2 Center, #3 Right • Bottom row (Players side): #4 Left, #5 Center, #6 Right.',
+    objectivesPlayTitle: 'Table Objectives Control (1–6)',
+    objectivesPlayHint: 'Click an objective to cycle owner (Neutral → AI → Players) — AI movement adapts live!',
+    objectiveOwners: { neutral: 'Neutral', ai: 'AI', player: 'Players' },
     rollCasterSpellBtn: (level) => `🎲 Roll Spell (D3+${level})`,
     casterRollResultText: (d3, level, total) =>
       `Rolled Spell #${total} (D3=${d3} + Caster ${level}). If no valid target or tokens, cycle to the next spell.`,
@@ -3184,14 +3258,116 @@ function getPriorityObjectiveNumbers(state           )           {
   return Array.from(nums).sort((a, b) => a - b);
 }
 
-function formatObjectiveHint(objectiveNumbers          , lang          )         {
-  if (objectiveNumbers.length === 0) {
-    return '';
+                             
+                        
+                       
+ 
+
+function getAdjacentZones(zone              )                 {
+  if (zone === 'left') return ['center', 'right'];
+  if (zone === 'right') return ['center', 'left'];
+  return ['left', 'right'];
+}
+
+function analyzeObjectivesForUnit(
+  unit      ,
+  state           ,
+  lang          ,
+)                    {
+  const zoneLabel = getZoneLabel(unit.zone, lang);
+  const objectives = state.objectives ?? [];
+  const missionObjNums = new Set(getPriorityObjectiveNumbers(state));
+  const holdObjNums = new Set(
+    state.missions.enabled
+      ? state.missions.active
+          .filter((item) => item.card.category === 'hold' && item.card.objectiveNumber !== undefined)
+          .map((item) => item.card.objectiveNumber          )
+      : [],
+  );
+
+  const inZoneAll = objectives.filter((o) => o.zone === unit.zone);
+  const inZoneUncontrolled = inZoneAll.filter((o) => o.owner !== 'ai');
+  const missionUncontrolled = objectives.filter(
+    (o) => missionObjNums.has(o.number) && o.owner !== 'ai',
+  );
+  const holdOwnedInZone = inZoneAll.filter(
+    (o) => holdObjNums.has(o.number) && o.owner === 'ai',
+  );
+
+  const adjacentOrder = getAdjacentZones(unit.zone);
+  const otherUncontrolled = adjacentOrder.flatMap((z) =>
+    objectives.filter((o) => o.zone === z && o.owner !== 'ai'),
+  );
+
+  const allControlledByAi = objectives.length > 0 && objectives.every((o) => o.owner === 'ai');
+
+  const fmtList = (list                   ) => list.map((o) => `#${o.number}`).join(', ');
+
+  // 1. Build objectiveHint for movement steps
+  let objectiveHint = '';
+  if (allControlledByAi) {
+    objectiveHint =
+      lang === 'en'
+        ? ' (AI controls all 6 objectives — hold Cover & eliminate threats!)'
+        : ' (AI kontroluje wszystkie 6 znaczników — broń pozycji w Cover i eliminuj wrogów!)';
+  } else if (missionUncontrolled.length > 0) {
+    const inZoneMission = missionUncontrolled.filter((o) => o.zone === unit.zone);
+    const targetList = inZoneMission.length > 0 ? inZoneMission : missionUncontrolled;
+    objectiveHint =
+      lang === 'en'
+        ? ` (Mission priority — uncontrolled: ${fmtList(targetList)}!)`
+        : ` (Priorytet z kart — niekontrolowane: ${fmtList(targetList)}!)`;
+  } else if (inZoneUncontrolled.length > 0) {
+    objectiveHint =
+      lang === 'en'
+        ? ` (Uncontrolled in your zone: ${fmtList(inZoneUncontrolled)})`
+        : ` (Wolne/wrogie w Twojej strefie: ${fmtList(inZoneUncontrolled)})`;
+  } else if (otherUncontrolled.length > 0) {
+    const nextZone = otherUncontrolled[0].zone;
+    const nextZoneObjs = otherUncontrolled.filter((o) => o.zone === nextZone);
+    objectiveHint =
+      lang === 'en'
+        ? ` (Your zone is secured — support ${getZoneLabel(nextZone, lang)}: ${fmtList(nextZoneObjs)}!)`
+        : ` (Twoja strefa opanowana — wesprzyj ${getZoneLabel(nextZone, lang)}: ${fmtList(nextZoneObjs)}!)`;
   }
-  const list = objectiveNumbers.map((n) => `#${n}`).join(', ');
-  return lang === 'en'
-    ? ` (Mission priority: Objective ${list}!)`
-    : ` (Priorytet z kart: Znacznik ${list}!)`;
+
+  // 2. Build smart corridorRule reflecting live control
+  let corridorRule        ;
+  if (allControlledByAi) {
+    corridorRule =
+      lang === 'en'
+        ? `Lane Discipline (${zoneLabel}): All 6 objectives belong to AI! Stay in Cover, defend held markers (${fmtList(inZoneAll)}), and deny player advances.`
+        : `Korytarz (${zoneLabel}): Wszystkie 6 znaczników należy do AI! Trzymaj osłony, broń swoich znaczników (${fmtList(inZoneAll)}) i blokuj natarcie graczy.`;
+  } else if (inZoneUncontrolled.length === 0 && inZoneAll.length > 0) {
+    const nextZone = otherUncontrolled[0]?.zone;
+    const nextZoneLabel = nextZone ? getZoneLabel(nextZone, lang) : '';
+    const nextList = nextZone
+      ? fmtList(otherUncontrolled.filter((o) => o.zone === nextZone))
+      : '';
+    const holdNote =
+      holdOwnedInZone.length > 0
+        ? lang === 'en'
+          ? ` (Note: keep guarding HOLD ${fmtList(holdOwnedInZone)}!)`
+          : ` (Uwaga: nadal pilnuj karty HOLD ${fmtList(holdOwnedInZone)}!)`
+        : '';
+    corridorRule =
+      lang === 'en'
+        ? `Lane Discipline (${zoneLabel}): Your zone (${fmtList(inZoneAll)}) is ALREADY controlled by AI! Support ${nextZoneLabel} (${nextList})${holdNote}.`
+        : `Korytarz (${zoneLabel}): Twoja strefa (${fmtList(inZoneAll)}) jest JUŻ opanowana przez AI! Wesprzyj ${nextZoneLabel} (${nextList})${holdNote}.`;
+  } else {
+    const holdNote =
+      holdOwnedInZone.length > 0
+        ? lang === 'en'
+          ? ` Also defend HOLD ${fmtList(holdOwnedInZone)}.`
+          : ` Dodatkowo broń HOLD ${fmtList(holdOwnedInZone)}.`
+        : '';
+    corridorRule =
+      lang === 'en'
+        ? `Lane Discipline (${zoneLabel}): Focus on uncontrolled objective(s) ${fmtList(inZoneUncontrolled)} in your zone first.${holdNote}`
+        : `Korytarz (${zoneLabel}): Najpierw zajmij niekontrolowane znaczniki ${fmtList(inZoneUncontrolled)} w swojej strefie.${holdNote}`;
+  }
+
+  return { objectiveHint, corridorRule };
 }
 
 function getMissionMovementModifiers(
@@ -3475,12 +3651,8 @@ function buildTacticalGuidance(unit      , state           )                   {
   const lang           = state.lang ?? 'pl';
   const isEndgame = state.round >= 4;
   const isShaken = unit.morale === 'shaken';
-  const zoneLabel = getZoneLabel(unit.zone, lang);
 
-  const corridorRule =
-    lang === 'en'
-      ? `Lane Discipline: ${zoneLabel} — look for targets and objectives in your own zone first; only support an adjacent zone once yours is clear/secured.`
-      : `Korytarz: ${zoneLabel} — najpierw szukaj celów i znaczników w swojej strefie; dopiero gdy jest czysta/opanowana, wspieraj sąsiednią.`;
+  const { objectiveHint, corridorRule } = analyzeObjectivesForUnit(unit, state, lang);
 
   const antiBottleneckRule =
     lang === 'en'
@@ -3492,8 +3664,6 @@ function buildTacticalGuidance(unit      , state           )                   {
   const embarkedPassengers = state.units.filter(
     (other) => other.embarkedInId === unit.id && other.activity !== 'destroyed',
   );
-  const priorityObjectives = getPriorityObjectiveNumbers(state);
-  const objectiveHint = formatObjectiveHint(priorityObjectives, lang);
 
   let actionSteps          ;
   if (isShaken) {
@@ -3900,6 +4070,29 @@ function pickRandomIndex(length        , rng     )         {
   const clamped = Number.isFinite(raw) ? Math.min(Math.max(raw, 0), 0.999999999) : 0;
   return Math.floor(clamped * length);
 }
+function createInitialObjectives()                    {
+  return [
+    { number: 1, zone: 'left', row: 'ai', owner: 'neutral' },
+    { number: 2, zone: 'center', row: 'ai', owner: 'neutral' },
+    { number: 3, zone: 'right', row: 'ai', owner: 'neutral' },
+    { number: 4, zone: 'left', row: 'player', owner: 'neutral' },
+    { number: 5, zone: 'center', row: 'player', owner: 'neutral' },
+    { number: 6, zone: 'right', row: 'player', owner: 'neutral' },
+  ];
+}
+function cycleObjectiveOwner(
+  objectives                   ,
+  objectiveNumber        ,
+)                    {
+  const order                   = ['neutral', 'ai', 'player'];
+  return objectives.map((obj) => {
+    if (obj.number !== objectiveNumber) {
+      return obj;
+    }
+    const nextOwner = order[(order.indexOf(obj.owner) + 1) % order.length];
+    return { ...obj, owner: nextOwner };
+  });
+}
 function createInitialGameState(lang           = 'pl')            {
   return {
     lang,
@@ -3913,23 +4106,9 @@ function createInitialGameState(lang           = 'pl')            {
     missions: createInitialMissionState(true, false),
     doctrinesEnabled: false,
     currentDoctrine: null,
-    objectivePlacements: [],
+    objectives: createInitialObjectives(),
     lastCasterRoll: null,
   };
-}
-function rollObjectiveSetup(count = 6, rng      = Math.random)                       {
-  const squares = [1, 2, 3, 4, 5, 6];
-  for (let i = squares.length - 1; i > 0; i -= 1) {
-    const j = pickRandomIndex(i + 1, rng);
-    const tmp = squares[i];
-    squares[i] = squares[j];
-    squares[j] = tmp;
-  }
-  const placements                       = [];
-  for (let i = 0; i < Math.min(count, 6); i += 1) {
-    placements.push({ objectiveNumber: i + 1, square: squares[i] });
-  }
-  return placements;
 }
 function deployAmbushUnit(
   units        ,
@@ -4639,34 +4818,23 @@ function renderVerifyPhase(state           )         {
 
 function renderObjectivesSetupPanel(state           )         {
   const text = UI_TEXT[state.lang];
-  const bySquare = new Map                  ();
-  for (const p of state.objectivePlacements) {
-    const existing = bySquare.get(p.square) ?? [];
-    existing.push(p.objectiveNumber);
-    bySquare.set(p.square, existing);
-  }
-
-  const cellsHtml = [1, 2, 3, 4, 5, 6]
-    .map((sq) => {
-      const objs = bySquare.get(sq) ?? [];
-      const markers = objs.map((n) => `<span class="obj-marker">#${n}</span>`).join('');
-      return `
+  const cellsHtml = state.objectives
+    .map(
+      (obj) => `
         <div class="obj-cell">
-          <span class="obj-square-label">${escapeHtml(text.objectiveSquareLabel(sq))}</span>
-          <div class="obj-markers">${markers || '<span class="verify-meta">—</span>'}</div>
+          <span class="obj-square-label">${escapeHtml(getZoneLabel(obj.zone, state.lang))}</span>
+          <span class="obj-marker">#${obj.number}</span>
         </div>
-      `;
-    })
+      `,
+    )
     .join('');
 
   return `
     <section class="objectives-panel">
       <div class="missions-header">
         <span class="missions-title">${escapeHtml(text.objectivesSetupTitle)}</span>
-        <button type="button" class="btn btn-sm" data-action="roll-objectives">
-          ${escapeHtml(text.rollObjectivesBtn)}
-        </button>
       </div>
+      <p class="helper" style="margin-bottom:8px">${escapeHtml(text.objectivesFixedHelper)}</p>
       <div class="objectives-grid">${cellsHtml}</div>
     </section>
   `;
@@ -4917,6 +5085,59 @@ function renderMissionsPanel(state           )         {
         </div>
       </div>
       <div class="missions-grid">${cardsHtml}</div>
+    </section>
+  `;
+}
+
+function renderObjectivesControlPanel(state           )         {
+  const text = UI_TEXT[state.lang];
+  const missionObjNums = new Set        ();
+  if (state.missions.enabled) {
+    for (const item of state.missions.active) {
+      if (item.card.objectiveNumber !== undefined) {
+        missionObjNums.add(item.card.objectiveNumber);
+      }
+      if (item.card.code === '44' && item.rolledObjective !== undefined) {
+        missionObjNums.add(item.rolledObjective);
+      }
+    }
+  }
+
+  const aiCount = state.objectives.filter((o) => o.owner === 'ai').length;
+  const playerCount = state.objectives.filter((o) => o.owner === 'player').length;
+
+  const buttonsHtml = state.objectives
+    .map((obj) => {
+      const isMission = missionObjNums.has(obj.number);
+      const star = isMission ? '<span class="obj-star" title="Mission Card">★</span>' : '';
+      return `
+        <button
+          type="button"
+          class="obj-btn owner-${obj.owner} ${isMission ? 'is-mission-obj' : ''}"
+          data-action="cycle-objective"
+          data-obj-number="${obj.number}"
+        >
+          <span class="obj-btn-left">
+            <span class="obj-marker">#${obj.number}</span>
+            ${star}
+            <span class="obj-zone-mini">${escapeHtml(getZoneLabel(obj.zone, state.lang))}</span>
+          </span>
+          <span class="obj-owner-pill">${escapeHtml(text.objectiveOwners[obj.owner])}</span>
+        </button>
+      `;
+    })
+    .join('');
+
+  return `
+    <section class="objectives-panel">
+      <div class="missions-header">
+        <div class="missions-title">
+          <span>${escapeHtml(text.objectivesPlayTitle)}</span>
+          <span class="zone-count">AI: ${aiCount} · ${escapeHtml(text.playersLabel)} ${playerCount}</span>
+        </div>
+        <span class="verify-meta">${escapeHtml(text.objectivesPlayHint)}</span>
+      </div>
+      <div class="objectives-grid">${buttonsHtml}</div>
     </section>
   `;
 }
@@ -5204,6 +5425,7 @@ function renderPlayPhase(
 
     ${renderDoctrineBanner(state)}
     ${renderMissionsPanel(state)}
+    ${renderObjectivesControlPanel(state)}
     ${renderAmbushReserveBar(state)}
 
     ${
@@ -5382,7 +5604,7 @@ function handleAction(button             )       {
         ...state,
         phase: 'deploy',
         units: deployRandomly(state.units),
-        objectivePlacements: rollObjectiveSetup(6),
+        objectives: createInitialObjectives(),
         round: 1,
         lastDraw: null,
       };
@@ -5399,11 +5621,6 @@ function handleAction(button             )       {
       render();
       break;
     }
-    case 'roll-objectives': {
-      state = { ...state, objectivePlacements: rollObjectiveSetup(6) };
-      render();
-      break;
-    }
     case 'start-game': {
       undoStack = [];
       infoAlert = '';
@@ -5413,9 +5630,18 @@ function handleAction(button             )       {
         round: 1,
         lastDraw: null,
         lastCasterRoll: null,
+        objectives: createInitialObjectives(),
         missions: startMissionDeck(state.missions),
         currentDoctrine: state.doctrinesEnabled ? drawRoundDoctrine() : null,
       };
+      render();
+      break;
+    }
+    case 'cycle-objective': {
+      const objNum = Number.parseInt(button.getAttribute('data-obj-number') ?? '0', 10);
+      if (!Number.isFinite(objNum) || objNum < 1 || objNum > 6) return;
+      pushUndoSnapshot();
+      state = { ...state, objectives: cycleObjectiveOwner(state.objectives, objNum) };
       render();
       break;
     }

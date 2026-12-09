@@ -174,34 +174,23 @@ export function renderVerifyPhase(state: GameState): string {
 
 function renderObjectivesSetupPanel(state: GameState): string {
   const text = UI_TEXT[state.lang];
-  const bySquare = new Map<number, number[]>();
-  for (const p of state.objectivePlacements) {
-    const existing = bySquare.get(p.square) ?? [];
-    existing.push(p.objectiveNumber);
-    bySquare.set(p.square, existing);
-  }
-
-  const cellsHtml = [1, 2, 3, 4, 5, 6]
-    .map((sq) => {
-      const objs = bySquare.get(sq) ?? [];
-      const markers = objs.map((n) => `<span class="obj-marker">#${n}</span>`).join('');
-      return `
+  const cellsHtml = state.objectives
+    .map(
+      (obj) => `
         <div class="obj-cell">
-          <span class="obj-square-label">${escapeHtml(text.objectiveSquareLabel(sq))}</span>
-          <div class="obj-markers">${markers || '<span class="verify-meta">—</span>'}</div>
+          <span class="obj-square-label">${escapeHtml(getZoneLabel(obj.zone, state.lang))}</span>
+          <span class="obj-marker">#${obj.number}</span>
         </div>
-      `;
-    })
+      `,
+    )
     .join('');
 
   return `
     <section class="objectives-panel">
       <div class="missions-header">
         <span class="missions-title">${escapeHtml(text.objectivesSetupTitle)}</span>
-        <button type="button" class="btn btn-sm" data-action="roll-objectives">
-          ${escapeHtml(text.rollObjectivesBtn)}
-        </button>
       </div>
+      <p class="helper" style="margin-bottom:8px">${escapeHtml(text.objectivesFixedHelper)}</p>
       <div class="objectives-grid">${cellsHtml}</div>
     </section>
   `;

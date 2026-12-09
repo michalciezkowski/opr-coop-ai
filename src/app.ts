@@ -1,13 +1,14 @@
 import {
   canEndRound,
   createInitialGameState,
+  createInitialObjectives,
+  cycleObjectiveOwner,
   deployAmbushUnit,
   deployRandomly,
   disembarkAllFromTransport,
   disembarkUnit,
   drawNextAiActivation,
   endRound,
-  rollObjectiveSetup,
   setTransportPassenger,
   setUnitActivity,
   setUnitMorale,
@@ -196,7 +197,7 @@ function handleAction(button: HTMLElement): void {
         ...state,
         phase: 'deploy',
         units: deployRandomly(state.units),
-        objectivePlacements: rollObjectiveSetup(6),
+        objectives: createInitialObjectives(),
         round: 1,
         lastDraw: null,
       };
@@ -213,11 +214,6 @@ function handleAction(button: HTMLElement): void {
       render();
       break;
     }
-    case 'roll-objectives': {
-      state = { ...state, objectivePlacements: rollObjectiveSetup(6) };
-      render();
-      break;
-    }
     case 'start-game': {
       undoStack = [];
       infoAlert = '';
@@ -227,9 +223,18 @@ function handleAction(button: HTMLElement): void {
         round: 1,
         lastDraw: null,
         lastCasterRoll: null,
+        objectives: createInitialObjectives(),
         missions: startMissionDeck(state.missions),
         currentDoctrine: state.doctrinesEnabled ? drawRoundDoctrine() : null,
       };
+      render();
+      break;
+    }
+    case 'cycle-objective': {
+      const objNum = Number.parseInt(button.getAttribute('data-obj-number') ?? '0', 10);
+      if (!Number.isFinite(objNum) || objNum < 1 || objNum > 6) return;
+      pushUndoSnapshot();
+      state = { ...state, objectives: cycleObjectiveOwner(state.objectives, objNum) };
       render();
       break;
     }

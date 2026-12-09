@@ -336,14 +336,116 @@ function getPriorityObjectiveNumbers(state: GameState): number[] {
   return Array.from(nums).sort((a, b) => a - b);
 }
 
-function formatObjectiveHint(objectiveNumbers: number[], lang: Language): string {
-  if (objectiveNumbers.length === 0) {
-    return '';
+interface ObjectiveAnalysis {
+  objectiveHint: string;
+  corridorRule: string;
+}
+
+function getAdjacentZones(zone: Unit['zone']): Unit['zone'][] {
+  if (zone === 'left') return ['center', 'right'];
+  if (zone === 'right') return ['center', 'left'];
+  return ['left', 'right'];
+}
+
+function analyzeObjectivesForUnit(
+  unit: Unit,
+  state: GameState,
+  lang: Language,
+): ObjectiveAnalysis {
+  const zoneLabel = getZoneLabel(unit.zone, lang);
+  const objectives = state.objectives ?? [];
+  const missionObjNums = new Set(getPriorityObjectiveNumbers(state));
+  const holdObjNums = new Set(
+    state.missions.enabled
+      ? state.missions.active
+          .filter((item) => item.card.category === 'hold' && item.card.objectiveNumber !== undefined)
+          .map((item) => item.card.objectiveNumber as number)
+      : [],
+  );
+
+  const inZoneAll = objectives.filter((o) => o.zone === unit.zone);
+  const inZoneUncontrolled = inZoneAll.filter((o) => o.owner !== 'ai');
+  const missionUncontrolled = objectives.filter(
+    (o) => missionObjNums.has(o.number) && o.owner !== 'ai',
+  );
+  const holdOwnedInZone = inZoneAll.filter(
+    (o) => holdObjNums.has(o.number) && o.owner === 'ai',
+  );
+
+  const adjacentOrder = getAdjacentZones(unit.zone);
+  const otherUncontrolled = adjacentOrder.flatMap((z) =>
+    objectives.filter((o) => o.zone === z && o.owner !== 'ai'),
+  );
+
+  const allControlledByAi = objectives.length > 0 && objectives.every((o) => o.owner === 'ai');
+
+  const fmtList = (list: typeof objectives) => list.map((o) => `#${o.number}`).join(', ');
+
+  // 1. Build objectiveHint for movement steps
+  let objectiveHint = '';
+  if (allControlledByAi) {
+    objectiveHint =
+      lang === 'en'
+        ? ' (AI controls all 6 objectives — hold Cover & eliminate threats!)'
+        : ' (AI kontroluje wszystkie 6 znaczników — broń pozycji w Cover i eliminuj wrogów!)';
+  } else if (missionUncontrolled.length > 0) {
+    const inZoneMission = missionUncontrolled.filter((o) => o.zone === unit.zone);
+    const targetList = inZoneMission.length > 0 ? inZoneMission : missionUncontrolled;
+    objectiveHint =
+      lang === 'en'
+        ? ` (Mission priority — uncontrolled: ${fmtList(targetList)}!)`
+        : ` (Priorytet z kart — niekontrolowane: ${fmtList(targetList)}!)`;
+  } else if (inZoneUncontrolled.length > 0) {
+    objectiveHint =
+      lang === 'en'
+        ? ` (Uncontrolled in your zone: ${fmtList(inZoneUncontrolled)})`
+        : ` (Wolne/wrogie w Twojej strefie: ${fmtList(inZoneUncontrolled)})`;
+  } else if (otherUncontrolled.length > 0) {
+    const nextZone = otherUncontrolled[0].zone;
+    const nextZoneObjs = otherUncontrolled.filter((o) => o.zone === nextZone);
+    objectiveHint =
+      lang === 'en'
+        ? ` (Your zone is secured — support ${getZoneLabel(nextZone, lang)}: ${fmtList(nextZoneObjs)}!)`
+        : ` (Twoja strefa opanowana — wesprzyj ${getZoneLabel(nextZone, lang)}: ${fmtList(nextZoneObjs)}!)`;
   }
-  const list = objectiveNumbers.map((n) => `#${n}`).join(', ');
-  return lang === 'en'
-    ? ` (Mission priority: Objective ${list}!)`
-    : ` (Priorytet z kart: Znacznik ${list}!)`;
+
+  // 2. Build smart corridorRule reflecting live control
+  let corridorRule: string;
+  if (allControlledByAi) {
+    corridorRule =
+      lang === 'en'
+        ? `Lane Discipline (${zoneLabel}): All 6 objectives belong to AI! Stay in Cover, defend held markers (${fmtList(inZoneAll)}), and deny player advances.`
+        : `Korytarz (${zoneLabel}): Wszystkie 6 znaczników należy do AI! Trzymaj osłony, broń swoich znaczników (${fmtList(inZoneAll)}) i blokuj natarcie graczy.`;
+  } else if (inZoneUncontrolled.length === 0 && inZoneAll.length > 0) {
+    const nextZone = otherUncontrolled[0]?.zone;
+    const nextZoneLabel = nextZone ? getZoneLabel(nextZone, lang) : '';
+    const nextList = nextZone
+      ? fmtList(otherUncontrolled.filter((o) => o.zone === nextZone))
+      : '';
+    const holdNote =
+      holdOwnedInZone.length > 0
+        ? lang === 'en'
+          ? ` (Note: keep guarding HOLD ${fmtList(holdOwnedInZone)}!)`
+          : ` (Uwaga: nadal pilnuj karty HOLD ${fmtList(holdOwnedInZone)}!)`
+        : '';
+    corridorRule =
+      lang === 'en'
+        ? `Lane Discipline (${zoneLabel}): Your zone (${fmtList(inZoneAll)}) is ALREADY controlled by AI! Support ${nextZoneLabel} (${nextList})${holdNote}.`
+        : `Korytarz (${zoneLabel}): Twoja strefa (${fmtList(inZoneAll)}) jest JUŻ opanowana przez AI! Wesprzyj ${nextZoneLabel} (${nextList})${holdNote}.`;
+  } else {
+    const holdNote =
+      holdOwnedInZone.length > 0
+        ? lang === 'en'
+          ? ` Also defend HOLD ${fmtList(holdOwnedInZone)}.`
+          : ` Dodatkowo broń HOLD ${fmtList(holdOwnedInZone)}.`
+        : '';
+    corridorRule =
+      lang === 'en'
+        ? `Lane Discipline (${zoneLabel}): Focus on uncontrolled objective(s) ${fmtList(inZoneUncontrolled)} in your zone first.${holdNote}`
+        : `Korytarz (${zoneLabel}): Najpierw zajmij niekontrolowane znaczniki ${fmtList(inZoneUncontrolled)} w swojej strefie.${holdNote}`;
+  }
+
+  return { objectiveHint, corridorRule };
 }
 
 function getMissionMovementModifiers(
@@ -628,12 +730,8 @@ export function buildTacticalGuidance(unit: Unit, state: GameState): TacticalGui
   const lang: Language = state.lang ?? 'pl';
   const isEndgame = state.round >= 4;
   const isShaken = unit.morale === 'shaken';
-  const zoneLabel = getZoneLabel(unit.zone, lang);
 
-  const corridorRule =
-    lang === 'en'
-      ? `Lane Discipline: ${zoneLabel} — look for targets and objectives in your own zone first; only support an adjacent zone once yours is clear/secured.`
-      : `Korytarz: ${zoneLabel} — najpierw szukaj celów i znaczników w swojej strefie; dopiero gdy jest czysta/opanowana, wspieraj sąsiednią.`;
+  const { objectiveHint, corridorRule } = analyzeObjectivesForUnit(unit, state, lang);
 
   const antiBottleneckRule =
     lang === 'en'
@@ -645,8 +743,6 @@ export function buildTacticalGuidance(unit: Unit, state: GameState): TacticalGui
   const embarkedPassengers = state.units.filter(
     (other) => other.embarkedInId === unit.id && other.activity !== 'destroyed',
   );
-  const priorityObjectives = getPriorityObjectiveNumbers(state);
-  const objectiveHint = formatObjectiveHint(priorityObjectives, lang);
 
   let actionSteps: string[];
   if (isShaken) {

@@ -822,6 +822,74 @@ select:focus {
   color: #ffffff;
 }
 
+.obj-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #101620;
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.obj-btn:hover {
+  border-color: #5b7496;
+}
+
+.obj-btn.owner-ai {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.65);
+}
+
+.obj-btn.owner-ai .obj-owner-pill {
+  background: var(--active);
+  color: #111827;
+}
+
+.obj-btn.owner-player {
+  background: rgba(59, 130, 246, 0.18);
+  border-color: rgba(59, 130, 246, 0.7);
+}
+
+.obj-btn.owner-player .obj-owner-pill {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.obj-btn.is-mission-obj {
+  box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.6);
+}
+
+.obj-btn-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.obj-zone-mini {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.obj-star {
+  color: #facc15;
+  font-size: 0.9rem;
+}
+
+.obj-owner-pill {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+}
+
 /* Ambush reserve */
 .ambush-panel {
   border-color: rgba(168, 85, 247, 0.5);

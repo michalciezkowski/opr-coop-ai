@@ -254,13 +254,50 @@ Hull Burst Cyclic Rifle (18", A3), Overrun (A2, Thrust)`;
     const trailing = buildTacticalGuidance(flanker, state);
     assert.ok(trailing.actionSteps.some((s) => s.includes('POGOŃ ZA VP (AI przegrywa 1:3)')));
     assert.ok(trailing.actionSteps.some((s) => s.includes('[INFILTRATE]')));
-    assert.ok(trailing.actionSteps.some((s) => s.includes('Znacznik #4')));
+    assert.ok(trailing.actionSteps.some((s) => s.includes('#4')));
 
     state.missions.aiVp = 5;
     state.lang = 'en';
     const leadingEn = buildTacticalGuidance(flanker, state);
     assert.ok(leadingEn.actionSteps.some((s) => s.includes('PROTECT VP LEAD (AI leading 5:3)')));
-    assert.ok(leadingEn.actionSteps.some((s) => s.includes('Objective #4')));
+    assert.ok(leadingEn.actionSteps.some((s) => s.includes('#4')));
+  });
+
+  it('kieruje unit do sasiedniej strefy gdy oba znaczniki w jego strefie sa juz kontrolowane przez AI', () => {
+    const state = createInitialGameState('pl');
+    state.missions.enabled = false;
+    // Lewa strefa (#1 i #4) w pelni opanowana przez AI, reszta neutralna
+    state.objectives = state.objectives.map((o) =>
+      o.zone === 'left' ? { ...o, owner: 'ai' } : o,
+    );
+
+    const leftUnit = {
+      id: 'u-left',
+      name: 'Warrior Sisters',
+      role: 'objective' as const,
+      transportCapacity: null,
+      embarkedInId: null,
+      hasAmbush: false,
+      inAmbushReserve: false,
+      zone: 'left' as const,
+      activity: 'active' as const,
+      morale: 'normal' as const,
+      profiles: [
+        {
+          name: 'Warrior Sisters',
+          modelCount: 10,
+          quality: 'Q4+',
+          defense: 'D4+',
+          points: 200,
+          rules: '10x Devout',
+          weapons: '10x Battle Rifle (24", A1)',
+        },
+      ],
+    };
+
+    const guidance = buildTacticalGuidance(leftUnit, state);
+    assert.match(guidance.corridorRule, /JUŻ opanowana przez AI/);
+    assert.match(guidance.corridorRule, /Strefa Środek \(#2, #5\)/);
   });
 
   it('losuje czar Castera (D3+X) i dolacza Doktryne Rundy do briefingu', () => {

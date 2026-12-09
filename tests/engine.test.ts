@@ -3,10 +3,11 @@ import { describe, it } from 'node:test';
 import {
   canEndRound,
   createInitialGameState,
+  createInitialObjectives,
+  cycleObjectiveOwner,
   deployRandomly,
   drawNextAiActivation,
   endRound,
-  rollObjectiveSetup,
   setUnitActivity,
   setUnitMorale,
   stepUnitZone,
@@ -258,10 +259,27 @@ describe('engine', () => {
     assert.ok(state.currentDoctrine);
   });
 
-  it('generuje 6 unikalnych pol dla znacznikow 1-6', () => {
-    const placements = rollObjectiveSetup(6, sequenceRng([0.1, 0.5, 0.9, 0.2, 0.7]));
-    assert.equal(placements.length, 6);
-    const squares = new Set(placements.map((p) => p.square));
-    assert.equal(squares.size, 6);
+  it('tworzy staly uklad 6 znacznikow (1,4 Lewa; 2,5 Srodek; 3,6 Prawa) i przelacza ich wlasciciela', () => {
+    let objectives = createInitialObjectives();
+    assert.equal(objectives.length, 6);
+    assert.deepEqual(
+      objectives.filter((o) => o.zone === 'left').map((o) => o.number),
+      [1, 4],
+    );
+    assert.deepEqual(
+      objectives.filter((o) => o.zone === 'center').map((o) => o.number),
+      [2, 5],
+    );
+    assert.deepEqual(
+      objectives.filter((o) => o.zone === 'right').map((o) => o.number),
+      [3, 6],
+    );
+
+    objectives = cycleObjectiveOwner(objectives, 4);
+    assert.equal(objectives.find((o) => o.number === 4)?.owner, 'ai');
+    objectives = cycleObjectiveOwner(objectives, 4);
+    assert.equal(objectives.find((o) => o.number === 4)?.owner, 'player');
+    objectives = cycleObjectiveOwner(objectives, 4);
+    assert.equal(objectives.find((o) => o.number === 4)?.owner, 'neutral');
   });
 });

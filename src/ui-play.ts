@@ -154,6 +154,59 @@ function renderMissionsPanel(state: GameState): string {
   `;
 }
 
+function renderObjectivesControlPanel(state: GameState): string {
+  const text = UI_TEXT[state.lang];
+  const missionObjNums = new Set<number>();
+  if (state.missions.enabled) {
+    for (const item of state.missions.active) {
+      if (item.card.objectiveNumber !== undefined) {
+        missionObjNums.add(item.card.objectiveNumber);
+      }
+      if (item.card.code === '44' && item.rolledObjective !== undefined) {
+        missionObjNums.add(item.rolledObjective);
+      }
+    }
+  }
+
+  const aiCount = state.objectives.filter((o) => o.owner === 'ai').length;
+  const playerCount = state.objectives.filter((o) => o.owner === 'player').length;
+
+  const buttonsHtml = state.objectives
+    .map((obj) => {
+      const isMission = missionObjNums.has(obj.number);
+      const star = isMission ? '<span class="obj-star" title="Mission Card">★</span>' : '';
+      return `
+        <button
+          type="button"
+          class="obj-btn owner-${obj.owner} ${isMission ? 'is-mission-obj' : ''}"
+          data-action="cycle-objective"
+          data-obj-number="${obj.number}"
+        >
+          <span class="obj-btn-left">
+            <span class="obj-marker">#${obj.number}</span>
+            ${star}
+            <span class="obj-zone-mini">${escapeHtml(getZoneLabel(obj.zone, state.lang))}</span>
+          </span>
+          <span class="obj-owner-pill">${escapeHtml(text.objectiveOwners[obj.owner])}</span>
+        </button>
+      `;
+    })
+    .join('');
+
+  return `
+    <section class="objectives-panel">
+      <div class="missions-header">
+        <div class="missions-title">
+          <span>${escapeHtml(text.objectivesPlayTitle)}</span>
+          <span class="zone-count">AI: ${aiCount} · ${escapeHtml(text.playersLabel)} ${playerCount}</span>
+        </div>
+        <span class="verify-meta">${escapeHtml(text.objectivesPlayHint)}</span>
+      </div>
+      <div class="objectives-grid">${buttonsHtml}</div>
+    </section>
+  `;
+}
+
 function renderAmbushReserveBar(state: GameState): string {
   const reserveUnits = state.units.filter(
     (u) => u.inAmbushReserve && u.activity !== 'destroyed',
@@ -438,6 +491,7 @@ export function renderPlayPhase(
 
     ${renderDoctrineBanner(state)}
     ${renderMissionsPanel(state)}
+    ${renderObjectivesControlPanel(state)}
     ${renderAmbushReserveBar(state)}
 
     ${

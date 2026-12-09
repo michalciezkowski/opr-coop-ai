@@ -173,8 +173,10 @@ export interface UiDictionary {
   doctrineBannerLabel: string;
   rerollDoctrineBtn: string;
   objectivesSetupTitle: string;
-  rollObjectivesBtn: string;
-  objectiveSquareLabel: (sq: number) => string;
+  objectivesFixedHelper: string;
+  objectivesPlayTitle: string;
+  objectivesPlayHint: string;
+  objectiveOwners: Record<'neutral' | 'ai' | 'player', string>;
   rollCasterSpellBtn: (level: number) => string;
   casterRollResultText: (d3: number, level: number, total: number) => string;
 }
@@ -285,9 +287,12 @@ export const UI_TEXT: Record<Language, UiDictionary> = {
     doctrineToggleLabel: 'Doktryna Rundy (losowa postawa taktyczna AI na każdą rundę)',
     doctrineBannerLabel: 'Doktryna Rundy AI',
     rerollDoctrineBtn: '🎲 Przelosuj',
-    objectivesSetupTitle: 'Generator znaczników AI (siatka 6 pól, znaczniki 1–6)',
-    rollObjectivesBtn: '🎲 Wylosuj znaczniki (1–6)',
-    objectiveSquareLabel: (sq) => `Pole ${sq}`,
+    objectivesSetupTitle: 'Stały układ znaczników (1–6) względem 3 stref AI',
+    objectivesFixedHelper:
+      'Górny rząd (bliżej AI): #1 Lewa, #2 Środek, #3 Prawa • Dolny rząd (bliżej Graczy): #4 Lewa, #5 Środek, #6 Prawa.',
+    objectivesPlayTitle: 'Kontrola znaczników na stole (1–6)',
+    objectivesPlayHint: 'Kliknij znacznik, aby zmienić właściciela (Neutralny → AI → Gracze) — AI dostosuje ruch!',
+    objectiveOwners: { neutral: 'Neutralny', ai: 'AI', player: 'Gracze' },
     rollCasterSpellBtn: (level) => `🎲 Losuj czar (D3+${level})`,
     casterRollResultText: (d3, level, total) =>
       `Wylosowano czar #${total} (D3=${d3} + Caster ${level}). Jeśli brak celu/tokenów — przejdź do kolejnego czaru z listy.`,
@@ -397,9 +402,12 @@ export const UI_TEXT: Record<Language, UiDictionary> = {
     doctrineToggleLabel: 'Round Doctrine (random AI tactical stance each round)',
     doctrineBannerLabel: 'AI Round Doctrine',
     rerollDoctrineBtn: '🎲 Re-roll',
-    objectivesSetupTitle: 'AI Objectives Setup (6-square grid, Objectives 1–6)',
-    rollObjectivesBtn: '🎲 Roll Objectives (1–6)',
-    objectiveSquareLabel: (sq) => `Square ${sq}`,
+    objectivesSetupTitle: 'Fixed Objectives Layout (1–6) aligned with 3 AI Zones',
+    objectivesFixedHelper:
+      'Top row (AI side): #1 Left, #2 Center, #3 Right • Bottom row (Players side): #4 Left, #5 Center, #6 Right.',
+    objectivesPlayTitle: 'Table Objectives Control (1–6)',
+    objectivesPlayHint: 'Click an objective to cycle owner (Neutral → AI → Players) — AI movement adapts live!',
+    objectiveOwners: { neutral: 'Neutral', ai: 'AI', player: 'Players' },
     rollCasterSpellBtn: (level) => `🎲 Roll Spell (D3+${level})`,
     casterRollResultText: (d3, level, total) =>
       `Rolled Spell #${total} (D3=${d3} + Caster ${level}). If no valid target or tokens, cycle to the next spell.`,
