@@ -1687,8 +1687,8 @@ const RULES_GLOSSARY                                    = {
   'spell resistance': {
     name: 'Spell Resistance',
     description: {
-      pl: 'Zapewnia odporność na wrogie zaklęcia (utrudnia lub redukuje efekty czarów wymierzonych w ten oddział).',
-      en: 'Grants resistance against enemy spells targeting this unit.',
+      pl: 'Przy otrzymywaniu ran rzuć kością za każdą: rana z zaklęcia jest ignorowana na 2+, a każda inna rana na 6+.',
+      en: 'When taking wounds, roll one die for each: ignored on a 2+ if from a spell, or on a 6+ otherwise.',
     },
   },
   stealth: {
@@ -1722,8 +1722,8 @@ const RULES_GLOSSARY                                    = {
   teleport: {
     name: 'Teleport',
     description: {
-      pl: 'Raz na aktywację (przed atakiem) jednostka może przeteleportować się do 6" w dowolne miejsce (ignorując teren i modele).',
-      en: 'Once per activation before attacking, place this unit anywhere within 6" (ignoring terrain and models).',
+      pl: 'Raz na aktywację (przed atakiem) możesz przestawić model całkowicie w promieniu 3" przy Advance/Charge lub w promieniu 6" przy Rush.',
+      en: 'Once per activation before attacking, place this model anywhere fully within 3" when using Advance/Charge, or within 6" when using Rush.',
     },
   },
   thrust: {
@@ -1931,6 +1931,359 @@ const RULES_GLOSSARY                                    = {
     description: {
       pl: 'Raz na grę (jeśli wszystkie modele w oddziale mają tę zasadę) unit może aktywować się ponownie w tej samej rundzie (zdejmuje Fatigued). Maks. 1/3 takich unitów armii (w górę) na rundę.',
       en: 'Once per game, if all models in this unit have this rule, it may activate again in the same round (stops being Fatigued). Max 1/3 of starting units with this rule (rounded up) per round.',
+    },
+  },
+
+  // --- DWARF GUILDS / CLAN v3.6.1 ---
+  'clan warrior': {
+    name: 'Clan Warrior',
+    description: {
+      pl: 'Za każdą niemodyfikowaną 6 na trafienie przy ataku model wykonuje +1 dodatkowy atak tą bronią (nie generuje kolejnych ataków).',
+      en: 'For each unmodified roll of 6 to hit when attacking, roll +1 extra attack with that weapon (does not apply to generated attacks).',
+    },
+  },
+  'enhanced clan warrior': {
+    name: 'Enhanced Clan Warrior',
+    description: {
+      pl: 'Zasada Clan Warrior generuje dodatkowe ataki przy udanych niemodyfikowanych wynikach 5–6 (zamiast tylko 6).',
+      en: 'Clan Warrior generates extra attacks on successful unmodified hit rolls of 5–6 (instead of only 6).',
+    },
+  },
+  'ambush beacon': {
+    name: 'Ambush Beacon',
+    description: {
+      pl: 'Sojusznicze unity z Ambush mogą ignorować ograniczenia odległości od wrogów, jeśli wejdą w promieniu 6" od tego modelu.',
+      en: 'Friendly units using Ambush may ignore distance restrictions from enemies if deployed within 6" of this model.',
+    },
+  },
+  'casting buff': {
+    name: 'Casting Buff',
+    description: {
+      pl: 'Raz na aktywację (przed atakiem) wybierz sojuszniczego Castera w 12" — dostaje +1 do następnego rzutu na zaklęcie.',
+      en: 'Once per activation before attacking, pick a friendly Caster within 12" to get +1 to casting rolls once.',
+    },
+  },
+  destructive: {
+    name: 'Destructive',
+    description: {
+      pl: 'Gdy atakuje oddziały mające ponad połowę stanu osobowego lub ponad połowę Tough (dla pojedynczych modeli), trafienia zyskują AP(+1).',
+      en: 'When attacking units with over half their total size or Tough value, hits get AP(+1).',
+    },
+  },
+  imprecise: {
+    name: 'Imprecise',
+    description: {
+      pl: 'Otrzymuje -1 do rzutów na trafienie podczas atakowania.',
+      en: 'Gets -1 to hit rolls when attacking.',
+    },
+  },
+  'precision fighter': {
+    name: 'Precision Fighter',
+    description: {
+      pl: 'Model otrzymuje +1 do rzutów na trafienie w walce wręcz.',
+      en: 'This model gets +1 to hit rolls in melee.',
+    },
+  },
+  'rapid advance': {
+    name: 'Rapid Advance',
+    description: {
+      pl: 'Model porusza się o +4" dalej przy akcji Advance.',
+      en: 'This model moves +4" when using Advance actions.',
+    },
+  },
+  'repel ambushers': {
+    name: 'Repel Ambushers',
+    description: {
+      pl: 'Wrogie unity korzystające z Ambush muszą zostać wystawione ponad 12" od oddziału tego modelu.',
+      en: 'Enemy units using Ambush must be set up over 12" away from this model’s unit.',
+    },
+  },
+  'unpredictable fighter': {
+    name: 'Unpredictable Fighter',
+    description: {
+      pl: 'W walce wręcz rzuć kością: 1–3 daje AP(+1) na broniach, a 4–6 daje +1 do rzutów na trafienie.',
+      en: 'In melee, roll one die: on 1–3 models get AP(+1) on weapons; on 4–6 they get +1 to hit rolls instead.',
+    },
+  },
+  vengeance: {
+    name: 'Vengeance',
+    description: {
+      pl: 'Gdy unit zostanie całkowicie zniszczony, połóż na zabójcy tyle żetonów Vengeance, ile modeli z tą zasadą było w unicie na starcie gry. Sojusznicy mają +X do trafienia w ten cel.',
+      en: 'When fully destroyed, place Vengeance tokens equal to starting models on the killer; friendly units get +X to hit against it.',
+    },
+  },
+  'versatile expert': {
+    name: 'Versatile Expert',
+    description: {
+      pl: 'Przy aktywacji wybierz jeden efekt do końca aktywacji: AP(+1) na broniach albo +1 do rzutów na trafienie.',
+      en: 'When activated, pick one effect until end of activation: either AP(+1) on weapons or +1 to hit rolls.',
+    },
+  },
+
+  // --- HUMAN DEFENSE FORCE v3.6.1 ---
+  'hold the line': {
+    name: 'Hold the Line',
+    description: {
+      pl: 'Dopóki oddział nie aktywował się i nie ruszył w tej rundzie, otrzymuje +1 do testów morale.',
+      en: 'As long as the unit has not activated and moved this round, it gets +1 to Morale Test rolls.',
+    },
+  },
+  'enhanced hold the line': {
+    name: 'Enhanced Hold the Line',
+    description: {
+      pl: 'Oddział zawsze otrzymuje +1 do testów morale z Hold the Line (nawet po ruchu).',
+      en: 'Always gets +1 to Morale Test rolls from Hold the Line (even after moving).',
+    },
+  },
+  'bane in melee buff': {
+    name: 'Bane in Melee Buff',
+    description: {
+      pl: 'Raz na aktywację (przed atakiem) wybierz do 3 sojuszniczych unitów w 12" — zyskują raz Bane na broniach w walce wręcz.',
+      en: 'Once per activation before attacking, pick up to 3 friendly units within 12" to gain Bane in melee once.',
+    },
+  },
+  coordinate: {
+    name: 'Coordinate',
+    description: {
+      pl: 'Na końcu aktywacji tego unitu inny nieaktywowany sojuszniczy unit w 12" może aktywować się natychmiast (nie działa w łańcuchu).',
+      en: 'At the end of activation, another unactivated friendly unit within 12" may activate immediately (cannot chain).',
+    },
+  },
+  'entrenched buff': {
+    name: 'Entrenched Buff',
+    description: {
+      pl: 'Raz na aktywację (przed atakiem) wybierz do 3 sojuszniczych unitów w 12" — otrzymują raz zasadę Entrenched.',
+      en: 'Once per activation before attacking, pick up to 3 friendly units within 12" to gain Entrenched once.',
+    },
+  },
+  'extended buff range': {
+    name: 'Extended Buff Range',
+    description: {
+      pl: 'Jeśli ten unit jest w 24" od innego z tą zasadą będącego w 6" od sojuszniczego Bohatera, Bohater może używać na nim swoich buffów 12" (poza czarami).',
+      en: 'If within 24" of another friendly unit with this rule within 6" of a Hero, that Hero may target this unit with 12" buff rules (non-spell).',
+    },
+  },
+  fracture: {
+    name: 'Fracture',
+    description: {
+      pl: 'Niemodyfikowane wyniki 6 na trafienie zyskują AP(+2).',
+      en: 'Unmodified hit rolls of 6 get AP(+2).',
+    },
+  },
+  'good shot': {
+    name: 'Good Shot',
+    description: {
+      pl: 'Model otrzymuje +1 do rzutów na trafienie przy strzelaniu.',
+      en: 'This model gets +1 to hit rolls when shooting.',
+    },
+  },
+  'morale debuff': {
+    name: 'Morale Debuff',
+    description: {
+      pl: 'Raz na aktywację (przed atakiem) wybierz do 3 wrogich unitów w 18" i LOS — otrzymują -1 do następnego testu morale.',
+      en: 'Once per activation before attacking, pick up to 3 enemy units within 18" in LOS to take -1 to Morale Test rolls once.',
+    },
+  },
+  'no retreat buff': {
+    name: 'No Retreat Buff',
+    description: {
+      pl: 'Raz na aktywację (przed atakiem) wybierz do 3 sojuszniczych unitów w 12" — otrzymują raz zasadę No Retreat.',
+      en: 'Once per activation before attacking, pick up to 3 friendly units within 12" to gain No Retreat once.',
+    },
+  },
+  'rapid advance buff': {
+    name: 'Rapid Advance Buff',
+    description: {
+      pl: 'Raz na aktywację (przed atakiem) wybierz do 3 sojuszniczych unitów w 12" — otrzymują raz Rapid Advance (+4" przy Advance).',
+      en: 'Once per activation before attacking, pick up to 3 friendly units within 12" to gain Rapid Advance (+4" on Advance) once.',
+    },
+  },
+
+  // --- DARK BROTHERS v3.6.1 ---
+  darkborn: {
+    name: 'Darkborn',
+    description: {
+      pl: 'Dopóki oddział nie aktywował się i nie ruszył w tej rundzie, wrogowie strzelający lub szarżujący w niego mają zasięg skrócony o -4" (strzał) / -2" (szarża), do min. 6".',
+      en: 'While unactivated/unmoved this round, enemies shooting/charging this unit get -4"/-2" range (to a min. of 6").',
+    },
+  },
+  'enhanced darkborn': {
+    name: 'Enhanced Darkborn',
+    description: {
+      pl: 'Zasada Darkborn (-4" zasięgu strzału / -2" szarży, min. 6") działa zawsze, nawet po ruchu oddziału.',
+      en: 'Darkborn (-4" shooting / -2" charge range, min. 6") applies always, even after moving.',
+    },
+  },
+  mend: {
+    name: 'Mend',
+    description: {
+      pl: 'Raz na aktywację (przed atakiem) wybierz sojuszniczy model z Tough w 3" i usuń z niego D3 rany.',
+      en: 'Once per activation before attacking, pick a friendly model with Tough within 3" and remove D3 wounds from it.',
+    },
+  },
+  'rapid ambush': {
+    name: 'Rapid Ambush',
+    description: {
+      pl: 'Działa jak Ambush, ale jednostka może wejść na planszę na początku dowolnej rundy — łącznie z 1. rundą.',
+      en: 'Counts as Ambush, but may deploy at the start of any round, including Round 1.',
+    },
+  },
+  're-deployment': {
+    name: 'Re-Deployment',
+    description: {
+      pl: 'Po rozstawieniu wszystkich jednostek (bez rezerw) możesz przestawić do 2 sojuszniczych unitów (gracze robią to naprzemiennie).',
+      en: 'After all non-reserve units deploy, remove and re-deploy up to two friendly units (players alternate).',
+    },
+  },
+  smash: {
+    name: 'Smash',
+    description: {
+      pl: 'Gdy atakuje cele oddalone o ponad połowę zasięgu tej broni, cel musi przerzucić niemodyfikowane 6 w obronie (Defense).',
+      en: 'When attacking targets over half this weapon’s range away, the target must re-roll unmodified Defense rolls of 6.',
+    },
+  },
+  vanguard: {
+    name: 'Vanguard',
+    description: {
+      pl: 'Po rozstawieniu model może zostać przestawiony w promieniu 9" od swojej pozycji, ponad 9" od wrogich jednostek bez Vanguard.',
+      en: 'After deployment, may be placed anywhere fully within 9", over 9" away from non-Vanguard enemies.',
+    },
+  },
+  'bane in melee aura': {
+    name: 'Bane in Melee Aura',
+    description: {
+      pl: 'Oddział modelu (oraz wybrane jednostki) zyskują zasadę Bane na broniach w walce wręcz.',
+      en: 'This model’s unit (and selected friendly units) gain Bane on weapons in melee.',
+    },
+  },
+  'bane when shooting aura': {
+    name: 'Bane when Shooting Aura',
+    description: {
+      pl: 'Oddział modelu (oraz wybrane jednostki) zyskują zasadę Bane na broniach podczas strzelania.',
+      en: 'This model’s unit (and selected friendly units) gain Bane on weapons when shooting.',
+    },
+  },
+  'enhanced darkborn aura': {
+    name: 'Enhanced Darkborn Aura',
+    description: {
+      pl: 'Oddział modelu (oraz wybrane jednostki) zyskują zasadę Enhanced Darkborn.',
+      en: 'This model’s unit (and selected friendly units) gain Enhanced Darkborn.',
+    },
+  },
+  'melee shrouding aura': {
+    name: 'Melee Shrouding Aura',
+    description: {
+      pl: 'Oddział modelu (oraz wybrane jednostki) zyskują zasadę Melee Shrouding.',
+      en: 'This model’s unit (and selected friendly units) gain Melee Shrouding.',
+    },
+  },
+  'rapid rush aura': {
+    name: 'Rapid Rush Aura',
+    description: {
+      pl: 'Oddział modelu (oraz wybrane jednostki) zyskują zasadę Rapid Rush.',
+      en: 'This model’s unit (and selected friendly units) gain Rapid Rush.',
+    },
+  },
+  'versatile reach aura': {
+    name: 'Versatile Reach Aura',
+    description: {
+      pl: 'Oddział modelu (oraz wybrane jednostki) zyskują zasadę Versatile Reach.',
+      en: 'This model’s unit (and selected friendly units) gain Versatile Reach.',
+    },
+  },
+
+  // --- INFECTED COLONIES v3.6.1 ---
+  infected: {
+    name: 'Infected',
+    description: {
+      pl: 'Gdy strzela lub szarżuje w najbliższy legalny cel, niemodyfikowane 1 w rzutach obronnych celu zadają 1 dodatkową ranę.',
+      en: 'When shooting/charging the closest valid target, unmodified Defense rolls of 1 deal 1 extra wound.',
+    },
+  },
+  'enhanced infected': {
+    name: 'Enhanced Infected',
+    description: {
+      pl: 'Zasada Infected (dodatkowa rana na 1 w obronie celu) działa zawsze, nie tylko przeciw najbliższemu celowi.',
+      en: 'Infected triggers against all targets (instead of only the closest valid target).',
+    },
+  },
+  deathstrike: {
+    name: 'Deathstrike({X})',
+    description: {
+      pl: 'Jeśli model zginie w walce wręcz, atakujący go oddział otrzymuje automatycznie {X} trafień.',
+      en: 'If this model is killed in melee, the attacking unit takes {X} hits.',
+    },
+  },
+  decimate: {
+    name: 'Decimate',
+    description: {
+      pl: 'Gdy atakuje cele mające ponad połowę stanu osobowego lub Tough, cel musi przerzucić niemodyfikowane 6 w obronie (Defense).',
+      en: 'When attacking units over half size or Tough value, targets must re-roll unmodified Defense rolls of 6.',
+    },
+  },
+  'hit & run shooter': {
+    name: 'Hit & Run Shooter',
+    description: {
+      pl: 'Raz na rundę model może przesunąć się o maksymalnie 3" po zakończeniu strzelania.',
+      en: 'Once per round, this model may move by up to 3" after shooting.',
+    },
+  },
+  'precision growth': {
+    name: 'Precision Growth',
+    description: {
+      pl: 'Na starcie każdej rundy na stole (jeśli nie jest Shaken) dostaje 1 żeton (maks. 4). Za każde 2 żetony modele z tą zasadą mają +1 do trafienia.',
+      en: 'Gains 1 token at the start of each round on table if not Shaken (max 4). Every 2 tokens grant +1 to hit rolls.',
+    },
+  },
+
+  // --- ORC MARAUDERS v3.6.1 ---
+  'bad shot': {
+    name: 'Bad Shot',
+    description: {
+      pl: 'Model otrzymuje -1 do rzutów na trafienie podczas strzelania.',
+      en: 'This model gets -1 to hit rolls when shooting.',
+    },
+  },
+  ferocious: {
+    name: 'Ferocious',
+    description: {
+      pl: 'Gdy strzela lub szarżuje w najbliższy legalny cel, niemodyfikowana 6 na trafienie zadaje 1 dodatkowe trafienie (tylko oryginalne trafienie liczy się jako 6 dla zasad specjalnych).',
+      en: 'When shooting/charging the closest valid target, unmodified hit rolls of 6 deal 1 extra hit (only original counts as 6 for special rules).',
+    },
+  },
+  'enhanced ferocious': {
+    name: 'Enhanced Ferocious',
+    description: {
+      pl: 'Zasada Ferocious działa zawsze przy niemodyfikowanej 6 na trafienie (nie tylko przeciw najbliższemu celowi).',
+      en: 'Ferocious triggers on all unmodified hit rolls of 6 (instead of only against the closest valid target).',
+    },
+  },
+  'enhanced ferocious aura': {
+    name: 'Enhanced Ferocious Aura',
+    description: {
+      pl: 'Ten model i jego oddział otrzymują zasadę Enhanced Ferocious.',
+      en: 'This model and its unit get Enhanced Ferocious.',
+    },
+  },
+  'crossing strike': {
+    name: 'Crossing Strike',
+    description: {
+      pl: 'Raz na aktywację, gdy model przechodzi przez wrogie jednostki, wybierz jedną z nich i zaatakuj tą bronią jak przy strzelaniu (jedyny sposób użycia tej broni).',
+      en: 'Once per activation when moving through enemies, pick one and attack it with this weapon as if shooting (only usable this way).',
+    },
+  },
+  pierce: {
+    name: 'Pierce',
+    description: {
+      pl: 'Ignoruje wszystkie dodatnie modyfikatory obrony celu, a przy ataku ponad połowę zasięgu broni zyskuje AP(+1).',
+      en: 'Ignores all positive Defense modifiers on the target, and gets AP(+1) when attacking over half this weapon’s range away.',
+    },
+  },
+  'precision charge': {
+    name: 'Precision Charge',
+    description: {
+      pl: 'Model otrzymuje +1 do rzutów na trafienie podczas szarży (Charge).',
+      en: 'This model gets +1 to hit rolls when charging.',
     },
   },
 };
