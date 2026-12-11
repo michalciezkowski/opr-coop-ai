@@ -2407,6 +2407,64 @@ const RULES_GLOSSARY                                    = {
       en: 'This model gets +1 to hit rolls when charging.',
     },
   },
+
+  // --- WARBOUND / ADDITIONAL v3.6.1 RULES ---
+  warbound: {
+    name: 'Warbound',
+    description: {
+      pl: 'Gdy strzela lub szarżuje w najbliższy legalny cel, niemodyfikowane 1 w rzutach obronnych (Defense) celu zadają 1 dodatkową ranę.',
+      en: 'When shooting/charging the closest valid target, unmodified Defense rolls of 1 deal 1 extra wound.',
+    },
+  },
+  'enhanced warbound': {
+    name: 'Enhanced Warbound',
+    description: {
+      pl: 'Zasada Warbound (dodatkowa rana przy niemodyfikowanej 1 w obronie celu) działa zawsze, nie tylko przeciw najbliższemu celowi.',
+      en: 'Warbound triggers against all targets (instead of only the closest valid target).',
+    },
+  },
+  'defensive frenzy': {
+    name: 'Defensive Frenzy',
+    description: {
+      pl: 'Gdy oddział całkowicie zniszczy wrogą jednostkę, dostaje 1 żeton (maks. 2). Każdy żeton daje +1 do rzutów Defense do końca gry.',
+      en: 'Place 1 token on this unit when it fully destroys an enemy unit (max 2). Each token grants +1 to Defense rolls for the rest of the game.',
+    },
+  },
+  'fatigue debuff': {
+    name: 'Fatigue Debuff',
+    description: {
+      pl: 'Raz na aktywację (przed atakiem) wybierz wrogi unit w 18" i LoS — musi zdać test Morale, w przeciwnym razie staje się Fatigued.',
+      en: 'Once per activation before attacking, pick an enemy unit within 18" in LOS to take a Morale Test; if failed, it becomes Fatigued.',
+    },
+  },
+  'melee evasion': {
+    name: 'Melee Evasion',
+    description: {
+      pl: 'Wrogowie otrzymują -1 do rzutów na trafienie w walce wręcz przeciwko temu oddziałowi.',
+      en: 'Enemies get -1 to hit rolls in melee when attacking units where most models have this rule.',
+    },
+  },
+  'rapid charge': {
+    name: 'Rapid Charge',
+    description: {
+      pl: 'Model porusza się o +4" przy wykonywaniu akcji szarży (Charge).',
+      en: 'This model moves +4" when using Charge actions.',
+    },
+  },
+  ravage: {
+    name: 'Ravage({X})',
+    description: {
+      pl: 'Raz na rundę, w turze ataku w walce wręcz (przed atakami, o ile nie jest Fatigued), rzuć {X} kośćmi — każde 6+ zadaje celowi 1 ranę.',
+      en: 'Once per round when striking in melee (before attacking, unless Fatigued), roll {X} dice — each 6+ deals 1 wound.',
+    },
+  },
+  shielded: {
+    name: 'Shielded',
+    description: {
+      pl: 'Oddział otrzymuje +1 do rzutów obronnych Defense przeciwko wszystkim trafieniom niepochodzącym z zaklęć.',
+      en: 'Units where most models have this rule get +1 to Defense rolls against non-spell hits.',
+    },
+  },
 };
 function lookupRuleDescription(
   rawToken        ,
