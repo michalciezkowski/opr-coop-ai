@@ -910,6 +910,13 @@ export const RULES_GLOSSARY: Record<string, RuleGlossaryEntry> = {
       en: 'Units where most models have this rule get +1 to Defense rolls against non-spell hits.',
     },
   },
+  'increased shooting range mark': {
+    name: 'Increased Shooting Range Mark',
+    description: {
+      pl: 'Raz na aktywację (przed atakiem) wybierz wrogi unit w 18" i LoS — sojusznicze jednostki strzelające w niego zyskują raz +6" zasięgu na broniach.',
+      en: 'Once per activation before attacking, pick an enemy unit within 18" in LOS; friendly units get +6" shooting range against it once.',
+    },
+  },
 };
 
 export function lookupRuleDescription(
