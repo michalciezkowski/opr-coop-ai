@@ -3,6 +3,8 @@ import {
   extractTransportCapacity,
   getTotalModelCount,
   hasAmbushRule,
+  isSkirmishRosterTitle,
+  rebalanceMeleeRosterRoles,
 } from './tactics.ts';
 import type { Language, ParsedRoster, TacticalRole, Unit, UnitProfile } from './types.ts';
 
@@ -176,6 +178,7 @@ export function parseArmyForgeRoster(rawText: string, lang: Language = 'pl'): Pa
     unitBlocks.push(block);
   }
 
+  const isSkirmish = isSkirmishRosterTitle(title);
   const units: Unit[] = [];
 
   for (const block of unitBlocks) {
@@ -203,7 +206,7 @@ export function parseArmyForgeRoster(rawText: string, lang: Language = 'pl'): Pa
       units.push({
         id: createUnitId(),
         name: combinedName,
-        role: classifyUnitRole(profiles),
+        role: classifyUnitRole(profiles, isSkirmish),
         transportCapacity: extractTransportCapacity(profiles),
         embarkedInId: null,
         hasAmbush: ambush,
@@ -226,7 +229,7 @@ export function parseArmyForgeRoster(rawText: string, lang: Language = 'pl'): Pa
       units.push({
         id: createUnitId(),
         name: displayName,
-        role: classifyUnitRole([cloned]),
+        role: classifyUnitRole([cloned], isSkirmish),
         transportCapacity: extractTransportCapacity([cloned]),
         embarkedInId: null,
         hasAmbush: ambush,
@@ -248,7 +251,8 @@ export function parseArmyForgeRoster(rawText: string, lang: Language = 'pl'): Pa
     );
   }
 
-  const assignedUnits = autoAssignTransports(units);
+  const rebalancedUnits = rebalanceMeleeRosterRoles(units);
+  const assignedUnits = autoAssignTransports(rebalancedUnits);
 
   return {
     title,

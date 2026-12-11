@@ -39,6 +39,44 @@ Warrior Sisters [10] Q4+ D4+ | 265pts | 10x Devout
     assert.equal(parsed.units[4].role, 'objective'); // Warrior Sisters
   });
 
+  it('w GFF i AOFS wymaga Tough > 9 dla roli heavy i wrzuca strzelajace modele (6"-9") w rozpisce melee do Piechoty (objective)', () => {
+    const gffDaemons = `++ Daemons of War - Daemons of War (v3.6.1) [GFF 1200pts] [4 Units] ++
+
+War Champion [1] Q3+ D4+ | 150pts | Hero, Tough(9), Warbound
+Great Blade (A6, AP(2))
+
+Greater War Daemon [1] Q3+ D3+ | 310pts | Hero, Tough(18), Warbound
+Hell Blade (A8, AP(2))
+
+Blood Warrior [1] Q4+ D5+ | 50pts | Tough(3), Warbound
+Hand Weapon (A3)
+
+Flame Thrower [1] Q4+ D5+ | 65pts | Tough(3), Furious, Warbound
+Flame Burst (9", A2, Blast(3)), Claws (A2)`;
+
+    const parsedGff = parseArmyForgeRoster(gffDaemons);
+    assert.equal(parsedGff.units[0].role, 'assault'); // Hero Tough(9) w GFF NIE jest heavy!
+    assert.equal(parsedGff.units[1].role, 'heavy'); // Tough(18) > 9 -> heavy!
+    assert.equal(parsedGff.units[2].role, 'assault'); // czysto melee -> assault
+    assert.equal(parsedGff.units[3].role, 'objective'); // ma zasieg 9" w rozpisce melee -> Piechota (objective)!
+
+    const aofsElves = `++ Darker Daughters - Dark Elves (v3.6.1) [AOFS 620pts] [3 Units] ++
+
+High Priestess [1] Q3+ D5+ | 130pts | Hero, Tough(9)
+Dual Daggers (A6)
+
+Witch Warrior [1] Q4+ D6+ | 45pts | Tough(3)
+Dual Daggers (A4)
+
+Crossbow Scout [1] Q4+ D5+ | 55pts | Tough(3)
+Hand Crossbow (6", A2), Dagger (A2)`;
+
+    const parsedAofs = parseArmyForgeRoster(aofsElves);
+    assert.equal(parsedAofs.units[0].role, 'assault'); // Hero Tough(9) w AOFS NIE jest heavy!
+    assert.equal(parsedAofs.units[1].role, 'assault');
+    assert.equal(parsedAofs.units[2].role, 'objective'); // 6" bron strzelecka -> Piechota (objective)!
+  });
+
   it('wykrywa role fire_support dla Relentless z ciezka bronia', () => {
     const role = classifyUnitRole([
       {

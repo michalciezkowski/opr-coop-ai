@@ -116,7 +116,11 @@ export const ROLE_LABELS: Record<TacticalRole, string> = {
   transport: 'Transport',
 };
 
-function getMaxWeaponRange(weaponsText: string): number {
+export function isSkirmishRosterTitle(title: string): boolean {
+  return /\[(?:GFF|AOFS)\b/i.test(title);
+}
+
+export function getMaxWeaponRange(weaponsText: string): number {
   const matches = weaponsText.matchAll(/(\d+)"/g);
   let maxRange = 0;
   for (const m of matches) {
@@ -198,7 +202,10 @@ export function extractKeyTags(profiles: UnitProfile[]): string[] {
   return tags;
 }
 
-export function classifyUnitRole(profiles: UnitProfile[]): TacticalRole {
+export function classifyUnitRole(
+  profiles: UnitProfile[],
+  isSkirmish = false,
+): TacticalRole {
   const combinedRules = profiles.map((p) => p.rules).join(', ');
   const combinedWeapons = profiles.map((p) => p.weapons).join(', ');
   const maxRange = getMaxWeaponRange(combinedWeapons);
@@ -209,13 +216,18 @@ export function classifyUnitRole(profiles: UnitProfile[]): TacticalRole {
   const hasRelentless = /\bRelentless\b/i.test(combinedRules);
   const hasTakedown = /\bTakedown\b/i.test(combinedWeapons) || /\bSniper\b/i.test(combinedWeapons);
   const hasFear = /\bFear\(/i.test(combinedRules);
-  const hasMobility = /\b(Fast|Flying|Scout|Teleport|Ambush)\b/i.test(combinedRules);
-  const hasMeleeRule = /\b(Furious|Piercing Charge|Impact\(|Bounding)\b/i.test(combinedRules);
+  const hasMobility = /\b(Fast|Flying|Scout|Teleport|Ambush|Infiltrate|Rapid Ambush)\b/i.test(
+    combinedRules,
+  );
+  const hasMeleeRule = /\b(Furious|Piercing Charge|Impact\(|Bounding|Rapid Charge)\b/i.test(
+    combinedRules,
+  );
+  const isHeavyTough = isSkirmish ? maxTough > 9 : maxTough >= 6;
 
   if (hasTransport) {
     return 'transport';
   }
-  if (hasFear || maxTough >= 6) {
+  if (hasFear || isHeavyTough) {
     return 'heavy';
   }
   if (hasIndirect || hasTakedown || (hasRelentless && maxRange >= 18) || maxRange >= 30) {
@@ -224,10 +236,29 @@ export function classifyUnitRole(profiles: UnitProfile[]): TacticalRole {
   if (hasMobility) {
     return 'flanker';
   }
-  if (maxRange <= 12 || (hasMeleeRule && maxRange <= 18)) {
+  if (maxRange === 0 || (hasMeleeRule && maxRange <= 18)) {
     return 'assault';
   }
   return 'objective';
+}
+
+export function rebalanceMeleeRosterRoles(units: Unit[]): Unit[] {
+  if (units.length === 0) return units;
+  const pureMeleeCount = units.filter((u) => {
+    const weapons = u.profiles.map((p) => p.weapons).join(', ');
+    return getMaxWeaponRange(weapons) === 0;
+  }).length;
+
+  // If at least half of the roster is pure melee, any assault unit with a ranged weapon (even 6"-9") becomes objective (Infantry)
+  if (pureMeleeCount * 2 < units.length) {
+    return units;
+  }
+
+  return units.map((u) => {
+    if (u.role !== 'assault') return u;
+    const weapons = u.profiles.map((p) => p.weapons).join(', ');
+    return getMaxWeaponRange(weapons) > 0 ? { ...u, role: 'objective' } : u;
+  });
 }
 
 function formatMissionDirective(item: ActiveMissionCard, lang: Language): string {
