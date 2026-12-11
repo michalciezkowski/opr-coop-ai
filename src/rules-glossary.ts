@@ -994,6 +994,111 @@ export const RULES_GLOSSARY: Record<string, RuleGlossaryEntry> = {
       en: 'This model and its unit gain Enhanced Hold the Line (+1 to Morale always, even after moving).',
     },
   },
+  'caster group': {
+    name: 'Caster Group',
+    description: {
+      pl: 'Wybierz 1 model w oddziale — zyskuje Caster(X), gdzie X to liczba modeli z tą zasadą. Jeśli zginie, przekaż żetony kolejnemu. Niewydane żetony znikają na końcu rundy.',
+      en: 'Pick one model to gain Caster(X) where X is the number of models with this rule. Transfers on death; unspent tokens are lost at end of round.',
+    },
+  },
+  'delayed action': {
+    name: 'Delayed Action',
+    description: {
+      pl: 'Raz na rundę, jeśli wróg ma więcej jednostek do aktywacji niż Ty, ten oddział może spasować turę (wciąż może aktywować się później).',
+      en: 'Once per round, if your opponent has more units left to activate, this unit may pass its turn (can still activate later).',
+    },
+  },
+  'hit & run': {
+    name: 'Hit & Run',
+    description: {
+      pl: 'Raz na rundę model może przesunąć się o maksymalnie 3" po strzelaniu lub po walce wręcz.',
+      en: 'Once per round, this model may move by up to 3" after shooting or melee.',
+    },
+  },
+  infiltrate: {
+    name: 'Infiltrate',
+    description: {
+      pl: 'Działa jak Ambush, ale jednostka może rozstawić się dowolnie ponad 3" od wrogich jednostek.',
+      en: 'Counts as Ambush, but may be deployed anywhere over 3" away from enemy units.',
+    },
+  },
+  'piercing tag': {
+    name: 'Piercing Tag({X})',
+    description: {
+      pl: 'Raz na grę (przed atakiem) połóż {X} żetonów na 1 wrogu (lub po 1 na {X} wrogach) w 24" i LoS. Sojusznik może zdjąć żeton przed obroną celu, aby zyskać AP(+1).',
+      en: 'Once per game before attacking, place {X} tokens on enemies within 24" in LOS. Friendly units may remove a token before Defense rolls to gain AP(+1).',
+    },
+  },
+  'quick throw': {
+    name: 'Quick Throw',
+    description: {
+      pl: 'Model może zawsze strzelać bronią z Indirect bez linii widzenia (nie tylko podczas akcji Hold).',
+      en: 'May always target enemies out of LOS when shooting Indirect weapons (not just on Hold).',
+    },
+  },
+  'spell accumulator': {
+    name: 'Spell Accumulator({X})',
+    description: {
+      pl: 'Dostaje {X} żetonów akumulatora na starcie rundy (maks. 6). Sojuszniczy Casterzy w 12" mogą je wydawać jak własne (o ile ten unit nie jest Shaken).',
+      en: 'Gets {X} accumulator tokens at start of each round (max 6). Friendly Casters within 12" may spend them if this unit is not Shaken.',
+    },
+  },
+  'surprise attack': {
+    name: 'Surprise Attack({X})',
+    description: {
+      pl: 'Liczy się jako Ambush. Przy pierwszej aktywacji wybierz wroga w 6" i LoS oraz rzuć {X} kośćmi — każde 2+ to 1 trafienie z AP(1).',
+      en: 'Counts as Ambush. On first activation, pick an enemy within 6" in LOS and roll {X} dice — each 2+ deals 1 hit with AP(1).',
+    },
+  },
+  'takedown shot': {
+    name: 'Takedown Shot({X})',
+    description: {
+      pl: 'Raz na grę podczas strzelania model może wykonać {X} dodatkowych ataków na Quality 2+ z AP(2), Deadly(3) i Takedown.',
+      en: 'Once per game when shooting, may make {X} extra attacks at Quality 2+ with AP(2), Deadly(3), and Takedown.',
+    },
+  },
+  'unpredictable shooter': {
+    name: 'Unpredictable Shooter',
+    description: {
+      pl: 'Podczas strzelania rzuć D6: na 1–3 bronie zyskują AP(+1), na 4–6 model zyskuje +1 do trafienia.',
+      en: 'When shooting, roll D6: on 1–3 gain AP(+1) on weapons, on 4–6 gain +1 to hit rolls instead.',
+    },
+  },
+  'bounding aura': {
+    name: 'Bounding Aura',
+    description: {
+      pl: 'Ten model i jego oddział zyskują Bounding (dodatkowy ruch D3+1" przy aktywacji).',
+      en: 'This model and its unit gain Bounding (move up to D3+1" when activated).',
+    },
+  },
+  'defensive growth aura': {
+    name: 'Defensive Growth Aura',
+    description: {
+      pl: 'Ten model i jego oddział zyskują Defensive Growth (żetony co rundę dające premię do Defense).',
+      en: 'This model and its unit gain Defensive Growth.',
+    },
+  },
+  'furious aura': {
+    name: 'Furious Aura',
+    description: {
+      pl: 'Ten model i jego oddział zyskują Furious (+1 trafienie na 6 podczas szarży).',
+      en: 'This model and its unit gain Furious (+1 hit on unmodified 6 when charging).',
+    },
+  },
+  'precision shooter aura': {
+    name: 'Precision Shooter Aura',
+    description: {
+      pl: 'Ten model i jego oddział otrzymują +1 do rzutów na trafienie podczas strzelania.',
+      en: 'This model and its unit get +1 to hit rolls when shooting.',
+    },
+  },
+  'spell resistance aura': {
+    name: 'Spell Resistance Aura',
+    description: {
+      pl: 'Ten model i jego oddział zyskują Spell Resistance (ignoruje rany od czarów na 2+, zwykłe na 6+).',
+      en: 'This model and its unit gain Spell Resistance (ignore spell wounds on 2+, other wounds on 6+).',
+    },
+  },
 };
 
 export function lookupRuleDescription(
