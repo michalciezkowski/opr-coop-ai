@@ -472,6 +472,9 @@ export function renderPlayPhase(
   }).join('');
 
   return `
+    ${renderMissionsPanel(state)}
+    ${renderObjectivesControlPanel(state)}
+
     <div class="control-bar">
       <div class="actions-group">
         <span class="round-badge">${escapeHtml(text.roundLabel(state.round))}</span>
@@ -510,8 +513,6 @@ export function renderPlayPhase(
     </div>
 
     ${renderDoctrineBanner(state)}
-    ${renderMissionsPanel(state)}
-    ${renderObjectivesControlPanel(state)}
     ${renderAmbushReserveBar(state)}
 
     ${
