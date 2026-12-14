@@ -1236,6 +1236,41 @@ select:focus {
   color: #cbd5e1;
 }
 
+.active-banner-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  line-height: 1.45;
+}
+
+.active-banner-sep {
+  color: #64748b;
+  font-weight: 700;
+}
+
+.active-banner-rules {
+  font-size: 0.84rem;
+  color: #93c5fd;
+}
+
+.rules-inline {
+  margin-top: 4px;
+  padding: 5px 8px;
+  background: #101620;
+  border-radius: 6px;
+  border: 1px solid rgba(44, 58, 79, 0.85);
+  font-size: 0.78rem;
+  color: #cbd5e1;
+  line-height: 1.4;
+}
+
+.rules-inline-label {
+  font-weight: 700;
+  color: #93c5fd;
+  margin-right: 4px;
+}
+
 @media (max-width: 960px) {
   .zones-grid,
   .missions-grid,
@@ -4962,10 +4997,10 @@ function renderProfileBlocks(
 
   return `
     ${blocks}
-    <details class="rules-details">
-      <summary>${escapeHtml(text.specialRulesSummary)}</summary>
-      <div class="rules-body">${rulesEntries.join('<br />')}</div>
-    </details>
+    <div class="rules-inline">
+      <span class="rules-inline-label">${escapeHtml(text.specialRulesSummary)}:</span>
+      ${rulesEntries.join(' | ')}
+    </div>
   `;
 }
 function renderTransportStatusBar(
@@ -5627,6 +5662,10 @@ function renderPlayBanner(state           )         {
       )
       .filter(Boolean)
       .join(' | ');
+    const rulesHtml = activeUnit.profiles
+      .filter((p) => p.rules.trim().length > 0)
+      .map((p) => renderRulesListWithTips(p.rules, state.lang))
+      .join(' | ');
 
     const challengeHtml = guidance.challengeBonus
       ? `<div class="challenge-callout">⚡ ${escapeHtml(guidance.challengeBonus)}</div>`
@@ -5674,8 +5713,11 @@ function renderPlayBanner(state           )         {
         <div class="active-banner-header">
           <div class="active-banner-main">
             <span class="active-banner-label">${escapeHtml(text.activeAiUnitHeader(zoneLabel))}</span>
-            <span class="active-banner-title">${escapeHtml(activeUnit.name)} ${escapeHtml(formatProfileSummary(activeUnit))}</span>
-            ${weaponsHtml ? `<span class="active-banner-weapons">${weaponsHtml}</span>` : ''}
+            <div class="active-banner-inline">
+              <span class="active-banner-title">${escapeHtml(activeUnit.name)} ${escapeHtml(formatProfileSummary(activeUnit))}</span>
+              ${weaponsHtml ? `<span class="active-banner-sep">•</span><span class="active-banner-weapons">${weaponsHtml}</span>` : ''}
+              ${rulesHtml ? `<span class="active-banner-sep">•</span><span class="active-banner-rules">${rulesHtml}</span>` : ''}
+            </div>
           </div>
           <div class="actions-group">
             <span class="badge badge-role">${escapeHtml(text.roleBadgePrefix)} ${escapeHtml(guidance.roleLabel)}</span>

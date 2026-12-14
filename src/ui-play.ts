@@ -18,6 +18,7 @@ import {
   formatProfileSummary,
   renderKeyTags,
   renderProfileBlocks,
+  renderRulesListWithTips,
   renderTransportStatusBar,
   renderWeaponsWithTips,
 } from './ui-helpers.ts';
@@ -271,6 +272,10 @@ function renderPlayBanner(state: GameState): string {
       )
       .filter(Boolean)
       .join(' | ');
+    const rulesHtml = activeUnit.profiles
+      .filter((p) => p.rules.trim().length > 0)
+      .map((p) => renderRulesListWithTips(p.rules, state.lang))
+      .join(' | ');
 
     const challengeHtml = guidance.challengeBonus
       ? `<div class="challenge-callout">⚡ ${escapeHtml(guidance.challengeBonus)}</div>`
@@ -318,8 +323,11 @@ function renderPlayBanner(state: GameState): string {
         <div class="active-banner-header">
           <div class="active-banner-main">
             <span class="active-banner-label">${escapeHtml(text.activeAiUnitHeader(zoneLabel))}</span>
-            <span class="active-banner-title">${escapeHtml(activeUnit.name)} ${escapeHtml(formatProfileSummary(activeUnit))}</span>
-            ${weaponsHtml ? `<span class="active-banner-weapons">${weaponsHtml}</span>` : ''}
+            <div class="active-banner-inline">
+              <span class="active-banner-title">${escapeHtml(activeUnit.name)} ${escapeHtml(formatProfileSummary(activeUnit))}</span>
+              ${weaponsHtml ? `<span class="active-banner-sep">•</span><span class="active-banner-weapons">${weaponsHtml}</span>` : ''}
+              ${rulesHtml ? `<span class="active-banner-sep">•</span><span class="active-banner-rules">${rulesHtml}</span>` : ''}
+            </div>
           </div>
           <div class="actions-group">
             <span class="badge badge-role">${escapeHtml(text.roleBadgePrefix)} ${escapeHtml(guidance.roleLabel)}</span>

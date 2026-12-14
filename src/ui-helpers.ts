@@ -221,10 +221,10 @@ export function renderProfileBlocks(
 
   return `
     ${blocks}
-    <details class="rules-details">
-      <summary>${escapeHtml(text.specialRulesSummary)}</summary>
-      <div class="rules-body">${rulesEntries.join('<br />')}</div>
-    </details>
+    <div class="rules-inline">
+      <span class="rules-inline-label">${escapeHtml(text.specialRulesSummary)}:</span>
+      ${rulesEntries.join(' | ')}
+    </div>
   `;
 }
 

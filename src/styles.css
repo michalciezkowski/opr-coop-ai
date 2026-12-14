@@ -1229,6 +1229,41 @@ select:focus {
   color: #cbd5e1;
 }
 
+.active-banner-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  line-height: 1.45;
+}
+
+.active-banner-sep {
+  color: #64748b;
+  font-weight: 700;
+}
+
+.active-banner-rules {
+  font-size: 0.84rem;
+  color: #93c5fd;
+}
+
+.rules-inline {
+  margin-top: 4px;
+  padding: 5px 8px;
+  background: #101620;
+  border-radius: 6px;
+  border: 1px solid rgba(44, 58, 79, 0.85);
+  font-size: 0.78rem;
+  color: #cbd5e1;
+  line-height: 1.4;
+}
+
+.rules-inline-label {
+  font-weight: 700;
+  color: #93c5fd;
+  margin-right: 4px;
+}
+
 @media (max-width: 960px) {
   .zones-grid,
   .missions-grid,
