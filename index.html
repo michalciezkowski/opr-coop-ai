@@ -4883,8 +4883,13 @@ function renderRuleToken(
   const cls = extraClasses ? `${extraClasses} rule-tip-trigger` : 'rule-tip-trigger';
   return `<span class="${cls}" tabindex="0" data-rule-token="${escapeHtml(rawToken)}">${safeText}</span>`;
 }
+function stripRuleCountPrefix(token        )         {
+  return token.replace(/^\d+\s*x\s+/i, '').trim();
+}
 function renderRulesListWithTips(rulesText        , lang          )         {
   return splitTopLevelCommaList(rulesText)
+    .map((token) => stripRuleCountPrefix(token))
+    .filter((token) => token.length > 0)
     .map((token) => renderRuleToken(token, lang))
     .join(', ');
 }

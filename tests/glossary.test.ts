@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { lookupRuleDescription, splitTopLevelCommaList } from '../src/rules-glossary.ts';
+import { renderRulesListWithTips, renderWeaponsWithTips } from '../src/ui-helpers.ts';
 
 describe('rules-glossary', () => {
   it('dopasowuje zasady Core z parametrami (X) po polsku i angielsku', () => {
@@ -48,5 +49,16 @@ describe('rules-glossary', () => {
     assert.equal(parts.length, 2);
     assert.equal(parts[0], '8x Battle Rifle (24", A1)');
     assert.equal(parts[1], '2x Heavy Flamer (12", A1, AP(1), Blast(3), Reliable)');
+  });
+
+  it('usuwa licznik Nx z wyswietlanych zasad specjalnych, ale zachowuje go przy broniach', () => {
+    const rulesHtml = renderRulesListWithTips('10x Fearless, 10 x Devout, 10x Piercing Charge', 'pl');
+    assert.doesNotMatch(rulesHtml, /10\s*x/i);
+    assert.match(rulesHtml, />Fearless</);
+    assert.match(rulesHtml, />Devout</);
+    assert.match(rulesHtml, />Piercing Charge</);
+
+    const weaponsHtml = renderWeaponsWithTips('10x Dual Arc-Flails (A2)', 'pl');
+    assert.match(weaponsHtml, /10x Dual Arc-Flails/);
   });
 });

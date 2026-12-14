@@ -96,8 +96,14 @@ export function renderRuleToken(
   return `<span class="${cls}" tabindex="0" data-rule-token="${escapeHtml(rawToken)}">${safeText}</span>`;
 }
 
+export function stripRuleCountPrefix(token: string): string {
+  return token.replace(/^\d+\s*x\s+/i, '').trim();
+}
+
 export function renderRulesListWithTips(rulesText: string, lang: Language): string {
   return splitTopLevelCommaList(rulesText)
+    .map((token) => stripRuleCountPrefix(token))
+    .filter((token) => token.length > 0)
     .map((token) => renderRuleToken(token, lang))
     .join(', ');
 }
